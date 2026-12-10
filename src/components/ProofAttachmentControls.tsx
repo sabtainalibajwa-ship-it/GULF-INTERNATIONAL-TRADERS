@@ -16,7 +16,8 @@ import {
 } from '../services/ledgerApi';
 import { ProofAttachment } from '../types/ledger';
 
-const PROOF_ACCEPT_TYPES = 'image/jpeg,image/png,image/webp,image/gif,application/pdf,.pdf';
+const IMAGE_ACCEPT_TYPES = 'image/jpeg,image/png,image/webp,image/gif';
+const PDF_ACCEPT_TYPES = 'application/pdf,.pdf';
 
 export function isPdfProof(proof?: ProofAttachment): boolean {
   if (!proof) return false;
@@ -45,16 +46,18 @@ interface ProofPickerFieldProps {
 
 export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
   label = 'Proof Photo or PDF (Optional)',
-  helperText = 'JPG, PNG, WebP, GIF, or PDF · Max 5 MB',
+  helperText,
   proof,
   preserveProofId,
   onChange,
   onBusyChange,
 }) => {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingKind, setUploadingKind] = useState<'photo' | 'pdf' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const uploading = uploadingKind !== null;
   const isPdf = isPdfProof(proof);
 
   useEffect(() => {
@@ -86,12 +89,15 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
     };
   }, [proof?.id]);
 
-  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelected = async (
+    kind: 'photo' | 'pdf',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
     setError(null);
-    setUploading(true);
+    setUploadingKind(kind);
     const previousId = proof?.id;
     try {
       const uploaded = await uploadProofImage(file);
@@ -104,7 +110,7 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not attach proof file.');
     } finally {
-      setUploading(false);
+      setUploadingKind(null);
     }
   };
 
@@ -121,35 +127,67 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
 
   return (
     <div>
-      <label className="block text-xs font-semibold text-slate-300">{label}</label>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <label className="block text-xs font-semibold text-slate-300">{label}</label>
+        {helperText && <span className="text-[11px] text-slate-500">{helperText}</span>}
+      </div>
       <input
-        ref={fileInputRef}
+        ref={imageInputRef}
         type="file"
-        accept={PROOF_ACCEPT_TYPES}
-        onChange={(e) => void handleFileSelected(e)}
+        accept={IMAGE_ACCEPT_TYPES}
+        onChange={(e) => void handleFileSelected('photo', e)}
+        className="hidden"
+      />
+      <input
+        ref={pdfInputRef}
+        type="file"
+        accept={PDF_ACCEPT_TYPES}
+        onChange={(e) => void handleFileSelected('pdf', e)}
         className="hidden"
       />
 
       {!proof ? (
-        <button
-          type="button"
-          disabled={uploading}
-          onClick={() => fileInputRef.current?.click()}
-          className="mt-1 flex w-full flex-wrap items-center justify-center gap-2 rounded-lg border border-dashed border-slate-700 bg-slate-950/70 px-3 py-3 text-xs font-medium text-slate-300 transition hover:border-emerald-500/50 hover:bg-slate-950 hover:text-white disabled:opacity-60"
-        >
-          {uploading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-              <span>Uploading proof file...</span>
-            </>
-          ) : (
-            <>
-              <Camera className="h-4 w-4 text-emerald-400" />
-              <span>Attach slip photo or PDF</span>
-              <span className="text-[11px] text-slate-500">({helperText})</span>
-            </>
-          )}
-        </button>
+        <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => imageInputRef.current?.click()}
+            className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-700 bg-slate-950/70 px-3 py-2.5 text-xs font-medium text-slate-300 transition hover:border-emerald-500/50 hover:bg-slate-950 hover:text-white disabled:opacity-60"
+          >
+            {uploadingKind === 'photo' ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+                <span>Uploading photo...</span>
+              </>
+            ) : (
+              <>
+                <Camera className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span>Attach Photo</span>
+                <span className="text-[10px] text-slate-500">JPG/PNG · 10 MB</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => pdfInputRef.current?.click()}
+            className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-700 bg-slate-950/70 px-3 py-2.5 text-xs font-medium text-slate-300 transition hover:border-rose-500/50 hover:bg-slate-950 hover:text-white disabled:opacity-60"
+          >
+            {uploadingKind === 'pdf' ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin text-rose-400" />
+                <span>Uploading PDF...</span>
+              </>
+            ) : (
+              <>
+                <FileText className="h-4 w-4 shrink-0 text-rose-400" />
+                <span>Attach PDF</span>
+                <span className="text-[10px] text-slate-500">PDF · 10 MB</span>
+              </>
+            )}
+          </button>
+        </div>
       ) : (
         <div className="mt-1 flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-950 p-2">
           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-slate-800 bg-slate-900">
@@ -180,10 +218,20 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
             <button
               type="button"
               disabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => imageInputRef.current?.click()}
+              title="Replace with photo"
               className="rounded-md border border-slate-700 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-60"
             >
-              {uploading ? 'Uploading...' : 'Replace'}
+              {uploadingKind === 'photo' ? '...' : 'Photo'}
+            </button>
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => pdfInputRef.current?.click()}
+              title="Replace with PDF"
+              className="rounded-md border border-slate-700 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-slate-800 disabled:opacity-60"
+            >
+              {uploadingKind === 'pdf' ? '...' : 'PDF'}
             </button>
             <button
               type="button"
@@ -217,18 +265,23 @@ export const ProofRowButton: React.FC<ProofRowButtonProps> = ({
   onQuickAttach,
   compact = false,
 }) => {
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const [busy, setBusy] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const [busyKind, setBusyKind] = useState<'photo' | 'pdf' | null>(null);
+  const busy = busyKind !== null;
 
-  const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = async (
+    kind: 'photo' | 'pdf',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setBusy(true);
+    setBusyKind(kind);
     try {
       await onQuickAttach(file);
     } finally {
-      setBusy(false);
+      setBusyKind(null);
     }
   };
 
@@ -256,33 +309,58 @@ export const ProofRowButton: React.FC<ProofRowButtonProps> = ({
   }
 
   return (
-    <>
+    <span className="inline-flex items-center gap-1">
       <input
-        ref={inputRef}
+        ref={imageInputRef}
         type="file"
-        accept={PROOF_ACCEPT_TYPES}
-        onChange={(e) => void handleChange(e)}
+        accept={IMAGE_ACCEPT_TYPES}
+        onChange={(e) => void handleChange('photo', e)}
+        className="hidden"
+      />
+      <input
+        ref={pdfInputRef}
+        type="file"
+        accept={PDF_ACCEPT_TYPES}
+        onChange={(e) => void handleChange('pdf', e)}
         className="hidden"
       />
       <button
         type="button"
         disabled={busy}
-        onClick={() => inputRef.current?.click()}
-        title="Attach photo or PDF proof"
+        onClick={() => imageInputRef.current?.click()}
+        title="Attach photo proof (JPG, PNG, WebP, GIF)"
         className={
           compact
-            ? 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-500 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50'
-            : 'inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950/60 px-2 py-1 text-[11px] font-medium text-slate-400 hover:border-slate-700 hover:text-slate-200 whitespace-nowrap disabled:opacity-50'
+            ? 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-100 disabled:opacity-50'
+            : 'inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950/60 px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-slate-700 hover:text-white whitespace-nowrap disabled:opacity-50'
         }
       >
-        {busy ? (
+        {busyKind === 'photo' ? (
           <Loader2 className="h-3 w-3 animate-spin" />
         ) : (
           <ImagePlus className="h-3 w-3 shrink-0" />
         )}
-        <span>{busy ? 'Saving...' : 'Attach'}</span>
+        <span>{busyKind === 'photo' ? 'Saving...' : 'Attach'}</span>
       </button>
-    </>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => pdfInputRef.current?.click()}
+        title="Attach PDF proof"
+        className={
+          compact
+            ? 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-rose-300/80 hover:bg-rose-500/10 hover:text-rose-200 disabled:opacity-50'
+            : 'inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950/60 px-2 py-1 text-[11px] font-medium text-rose-300/85 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 whitespace-nowrap disabled:opacity-50'
+        }
+      >
+        {busyKind === 'pdf' ? (
+          <Loader2 className="h-3 w-3 animate-spin" />
+        ) : (
+          <FileText className="h-3 w-3 shrink-0" />
+        )}
+        <span>{busyKind === 'pdf' ? 'Saving...' : 'PDF'}</span>
+      </button>
+    </span>
   );
 };
 
@@ -306,11 +384,13 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
   onClose,
   onNotify,
 }) => {
-  const replaceInputRef = useRef<HTMLInputElement | null>(null);
+  const replacePhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const replacePdfInputRef = useRef<HTMLInputElement | null>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyKind, setBusyKind] = useState<'photo' | 'pdf' | null>(null);
+  const busy = busyKind !== null;
   const isPdf = isPdfProof(target.proof);
 
   useEffect(() => {
@@ -349,11 +429,14 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
     link.remove();
   };
 
-  const handleReplace = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleReplace = async (
+    kind: 'photo' | 'pdf',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setBusy(true);
+    setBusyKind(kind);
     setError(null);
     const oldId = target.proof.id;
     try {
@@ -366,7 +449,7 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not replace proof file.');
     } finally {
-      setBusy(false);
+      setBusyKind(null);
     }
   };
 
@@ -442,22 +525,38 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-900 px-5 py-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
-              ref={replaceInputRef}
+              ref={replacePhotoInputRef}
               type="file"
-              accept={PROOF_ACCEPT_TYPES}
-              onChange={(e) => void handleReplace(e)}
+              accept={IMAGE_ACCEPT_TYPES}
+              onChange={(e) => void handleReplace('photo', e)}
+              className="hidden"
+            />
+            <input
+              ref={replacePdfInputRef}
+              type="file"
+              accept={PDF_ACCEPT_TYPES}
+              onChange={(e) => void handleReplace('pdf', e)}
               className="hidden"
             />
             <button
               type="button"
               disabled={busy}
-              onClick={() => replaceInputRef.current?.click()}
+              onClick={() => replacePhotoInputRef.current?.click()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-60"
             >
               <Camera className="h-3.5 w-3.5" />
-              {busy ? 'Uploading...' : 'Replace File'}
+              {busyKind === 'photo' ? 'Uploading...' : 'Replace Photo'}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => replacePdfInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-slate-700 disabled:opacity-60"
+            >
+              <FileText className="h-3.5 w-3.5 text-rose-400" />
+              {busyKind === 'pdf' ? 'Uploading...' : 'Replace PDF'}
             </button>
             <button
               type="button"

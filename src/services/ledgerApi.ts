@@ -335,7 +335,7 @@ const ALLOWED_PROOF_MIME_TYPES = new Set([
   'image/gif',
   'application/pdf',
 ]);
-const MAX_PROOF_BYTES = 5 * 1024 * 1024;
+const MAX_PROOF_BYTES = 10 * 1024 * 1024;
 const MAX_IMAGE_DIMENSION = 1600;
 
 function isPdfProofFile(file: File): boolean {
@@ -415,7 +415,7 @@ export async function uploadProofImage(file: File): Promise<ProofAttachment> {
       throw new Error('Selected PDF file is empty.');
     }
     if (file.size > MAX_PROOF_BYTES) {
-      throw new Error('PDF file exceeds the 5 MB upload limit. Please use a smaller file.');
+      throw new Error('PDF file exceeds the 10 MB upload limit. Please use a smaller file.');
     }
     const pdfName = /\.pdf$/i.test(file.name) ? file.name : `${file.name || 'receipt'}.pdf`;
     prepared = { blob: file, fileName: pdfName };
@@ -425,7 +425,7 @@ export async function uploadProofImage(file: File): Promise<ProofAttachment> {
     }
     prepared = await compressProofImageIfNeeded(file);
     if (prepared.blob.size > MAX_PROOF_BYTES) {
-      throw new Error('Image exceeds the 5 MB upload limit. Please use a smaller picture.');
+      throw new Error('Image exceeds the 10 MB upload limit. Please use a smaller picture.');
     }
   }
 

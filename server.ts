@@ -24,8 +24,8 @@ let activeDataDir = PRIMARY_DATA_DIR;
 let dataDirResolved = false;
 let memoryLedgerCache: Record<string, unknown> | null = null;
 let ledgerClearedInMemory = false;
-const MAX_PROOF_BYTES = 5 * 1024 * 1024; // 5 MB
-const MAX_PROOF_DOWNLOAD_BYTES = 12 * 1024 * 1024; // 12 MB upstream guard
+const MAX_PROOF_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_PROOF_DOWNLOAD_BYTES = 15 * 1024 * 1024; // 15 MB upstream guard
 const MAX_PROOF_BASE64_CHARS = Math.ceil((MAX_PROOF_BYTES * 4) / 3) + 128;
 const PROOF_ID_PATTERN = /^proof_[a-f0-9]{32}\.(jpg|png|webp|gif|pdf)$/;
 const CLOUDINARY_PROOF_PREFIX = 'gulf-ledger/proofs';
@@ -881,7 +881,7 @@ async function startServer(): Promise<void> {
 
       const compactBase64 = rawBase64.replace(/\s+/g, '');
       if (compactBase64.length === 0 || compactBase64.length > MAX_PROOF_BASE64_CHARS) {
-        res.status(413).json({ error: 'Proof file must be under 5 MB.' });
+        res.status(413).json({ error: 'Proof file must be under 10 MB.' });
         return;
       }
       if (!/^[A-Za-z0-9+/]+={0,2}$/.test(compactBase64) || compactBase64.length % 4 !== 0) {
@@ -891,7 +891,7 @@ async function startServer(): Promise<void> {
 
       const buffer = Buffer.from(compactBase64, 'base64');
       if (buffer.byteLength === 0 || buffer.byteLength > MAX_PROOF_BYTES) {
-        res.status(413).json({ error: 'Proof file must be under 5 MB.' });
+        res.status(413).json({ error: 'Proof file must be under 10 MB.' });
         return;
       }
 

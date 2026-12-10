@@ -1681,7 +1681,7 @@ export const NewWastageModal: React.FC<NewWastageModalProps> = ({
 
           <ProofPickerField
             label="Damage Proof (Photo or PDF, Optional)"
-            helperText="Photo or PDF for supplier claims · Max 5 MB"
+            helperText="Photo or PDF for supplier claims · Max 10 MB"
             proof={proof}
             preserveProofId={initialEntry?.proof?.id}
             onChange={setProof}
