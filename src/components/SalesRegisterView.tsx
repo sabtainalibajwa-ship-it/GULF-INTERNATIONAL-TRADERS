@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Banknote, Eye, Pencil, Plus, Printer, Search, Trash2, Truck, X } from 'lucide-react';
 import { LedgerState, PartyPayment, PartyType, SaleRecord } from '../types/ledger';
 import {
@@ -493,13 +494,29 @@ export const SalesRegisterView: React.FC<SalesRegisterViewProps> = ({
       )}
 
       {/* Invoice Detail / Print Drawer */}
-      {selectedSale &&
-        (() => {
-          const liveSale = state.sales.find((s) => s.id === selectedSale.id);
-          if (!liveSale) return null;
-          return (
-            <div className="animate-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4">
-              <div className="animate-dialog w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-6">
+      <AnimatePresence>
+        {selectedSale &&
+          (() => {
+            const liveSale = state.sales.find((s) => s.id === selectedSale.id);
+            if (!liveSale) return null;
+            return (
+              <motion.div
+                key={`invoice-${liveSale.id}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                onClick={() => setSelectedSale(null)}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.97, y: 8 }}
+                  transition={{ duration: 0.19, ease: [0.16, 1, 0.3, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
+                >
                 <div className="flex items-start justify-between border-b border-slate-800 pb-4">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
@@ -653,10 +670,11 @@ export const SalesRegisterView: React.FC<SalesRegisterViewProps> = ({
                     Close
                   </button>
                 </div>
-              </div>
-            </div>
-          );
-        })()}
+              </motion.div>
+            </motion.div>
+            );
+          })()}
+      </AnimatePresence>
     </div>
   );
 };

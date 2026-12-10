@@ -13,6 +13,7 @@
     color-scheme: dark;
     accent-color: #10b981;
     overflow-x: clip;
+    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -48,7 +49,24 @@
   }
 
   tbody tr {
-    transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  input,
+  select,
+  textarea {
+    transition:
+      border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .rounded-2xl.border.bg-slate-900,
+  .rounded-xl.border.bg-slate-900 {
+    transition:
+      border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   :where(button, a, input, select, textarea):focus-visible {
@@ -317,6 +335,7 @@
 }
 
 .animate-modal {
+  will-change: transform, opacity;
   animation: gltModalSheetIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -327,14 +346,17 @@
 }
 
 .animate-dialog {
+  will-change: transform, opacity;
   animation: gltModalPopIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-drawer-right {
+  will-change: transform, opacity;
   animation: gltDrawerRightIn 230ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-view-enter {
+  will-change: transform, opacity;
   animation: gltViewEnter 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 

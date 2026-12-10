@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   ArrowRight,
   Flower2,
@@ -299,25 +300,43 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {dates.map((d) => (
                 <button
                   key={d}
+                  type="button"
+                  aria-pressed={selectedDate === d}
                   onClick={() => setSelectedDate(d)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition whitespace-nowrap ${
+                  className={`relative rounded-lg px-3 py-1.5 text-xs font-medium transition whitespace-nowrap ${
                     selectedDate === d
-                      ? 'bg-emerald-600 text-white shadow-xs'
+                      ? 'text-white'
                       : 'border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
                   }`}
                 >
-                  {formatDisplayDate(d)}
+                  {selectedDate === d && (
+                    <motion.span
+                      layoutId="overview-date-pill"
+                      transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                      className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">{formatDisplayDate(d)}</span>
                 </button>
               ))}
               <button
+                type="button"
+                aria-pressed={selectedDate === 'ALL'}
                 onClick={() => setSelectedDate('ALL')}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition whitespace-nowrap ${
+                className={`relative rounded-lg px-3 py-1.5 text-xs font-medium transition whitespace-nowrap ${
                   selectedDate === 'ALL'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'text-white'
                     : 'border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
                 }`}
               >
-                All Dates
+                {selectedDate === 'ALL' && (
+                  <motion.span
+                    layoutId="overview-date-pill"
+                    transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                    className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">All Dates</span>
               </button>
             </div>
           </div>
@@ -333,7 +352,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       </div>
 
       {/* Executive Cash Pulse Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <motion.div
+        key={`kpi-${selectedDate}`}
+        initial={{ opacity: 0.7, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
         <div className="rounded-2xl border border-emerald-500/25 bg-slate-900 p-5">
           <p className="text-xs font-medium text-slate-400">Net Closing Cash</p>
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-emerald-400 tabular-nums">
@@ -381,7 +406,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             {creditBillCount} credit {creditBillCount === 1 ? 'bill' : 'bills'} · {cashBillCount} cash {cashBillCount === 1 ? 'bill' : 'bills'}
           </p>
         </button>
-      </div>
+      </motion.div>
 
       {/* Main Split: Daily Report Cash Formula + Activity Breakdown */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">

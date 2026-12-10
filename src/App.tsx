@@ -1311,67 +1311,96 @@ export default function App() {
     setEditingPurchase(null);
   };
 
-  if (!cloudAuthReady) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-slate-950 text-slate-100">
-        <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400">
-            <Loader2 className="h-5 w-5 animate-spin" />
-          </div>
-          <p className="font-display text-lg font-bold tracking-[-0.015em] text-white">
-            Gulf International Traders
-          </p>
-          <p className="mt-1 text-xs text-slate-400">Checking Google sign-in...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (
+  const activeNavItem = NAV_ITEMS.find((n) => n.id === activeTab) || NAV_ITEMS[0];
+  const nextPartySrNo = state
+    ? state.parties
+        .filter((p) => p.type === 'credit')
+        .reduce((m, p) => Math.max(m, p.srNo), 100) + 1
+    : 101;
+  const showLoginGate =
     !cloudUser ||
     !cloudUser.emailVerified ||
     cloudUnauthorized ||
     cloudAuthorizedUid !== cloudUser.uid ||
     cloudSyncedUid !== cloudUser.uid ||
-    !state
-  ) {
-    return (
-      <CloudLoginGate
-        user={cloudUser}
-        busy={cloudBusy}
-        syncing={Boolean(
-          cloudUser && cloudUser.emailVerified && !cloudUnauthorized && !cloudGateError
-        )}
-        unauthorized={cloudUnauthorized}
-        error={cloudGateError}
-        onSignIn={handleCloudSignIn}
-        onRetryRestore={handleCloudRetryRestore}
-        onSignOutCloud={handleCloudSignOut}
-      />
-    );
-  }
-
-  const activeNavItem = NAV_ITEMS.find((n) => n.id === activeTab) || NAV_ITEMS[0];
-  const nextPartySrNo =
-    state.parties
-      .filter((p) => p.type === 'credit')
-      .reduce((m, p) => Math.max(m, p.srNo), 100) + 1;
+    !state;
 
   return (
-    <div className="flex min-h-dvh bg-slate-950 text-slate-100">
-      {/* Mobile Sidebar Backdrop */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 z-30 bg-slate-950/75 backdrop-blur-[1px] lg:hidden"
+    <AnimatePresence mode="wait" initial={false}>
+      {!cloudAuthReady ? (
+        <motion.div
+          key="auth-boot"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-slate-950 text-slate-100"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_50%_40%,rgba(16,185,129,0.12),transparent_65%)]"
           />
-        )}
-      </AnimatePresence>
+          <motion.div
+            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="relative flex flex-col items-center text-center"
+          >
+            <div className="mb-4 flex h-13 w-13 items-center justify-center rounded-2xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 shadow-lg shadow-emerald-950/25">
+              <BrandMark className="h-6 w-6" />
+            </div>
+            <p className="font-display text-lg font-bold tracking-[-0.015em] text-white">
+              Gulf International Traders
+            </p>
+            <div className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+              <span>Verifying Google session...</span>
+            </div>
+          </motion.div>
+        </motion.div>
+      ) : showLoginGate ? (
+        <motion.div
+          key="auth-gate"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <CloudLoginGate
+            user={cloudUser}
+            busy={cloudBusy}
+            syncing={Boolean(
+              cloudUser && cloudUser.emailVerified && !cloudUnauthorized && !cloudGateError
+            )}
+            unauthorized={cloudUnauthorized}
+            error={cloudGateError}
+            onSignIn={handleCloudSignIn}
+            onRetryRestore={handleCloudRetryRestore}
+            onSignOutCloud={handleCloudSignOut}
+          />
+        </motion.div>
+      ) : (
+        <motion.div
+          key="auth-workspace"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+          className="flex min-h-dvh bg-slate-950 text-slate-100"
+        >
+          {/* Mobile Sidebar Backdrop */}
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                onClick={() => setMobileMenuOpen(false)}
+                className="fixed inset-0 z-30 bg-slate-950/75 backdrop-blur-[1px] lg:hidden"
+              />
+            )}
+          </AnimatePresence>
 
       {/* Left Sidebar Rail */}
       <aside
@@ -2005,389 +2034,541 @@ export default function App() {
       </div>
 
       {/* Modals */}
-      {showNewSale && (
-        <NewSaleModal
-          state={state}
-          defaultDate={workingDate}
-          onClose={() => setShowNewSale(false)}
-          onSave={(sale: SaleRecord) => {
-            if (isKarachiBillSale(sale, state.parties)) {
-              const shipment = buildKarachiShipmentFromSale(
-                sale,
-                state.varieties,
-                `khi_${Date.now()}`
-              );
-              if (shipment.lines.length > 0) {
-                commitState(
-                  (prev) => ({
-                    ...prev,
-                    karachiShipments: [...(prev.karachiShipments || []), shipment],
-                  }),
-                  `Routed Bill #${sale.billNo} to Shipments to Karachi (${shipment.referenceNo})`
-                );
-                cleanupProofFile(sale.proof);
-                return;
-              }
-            }
-            commitState(
-              (prev) => ({ ...prev, sales: [...prev.sales, sale] }),
-              `Saved Bill #${sale.billNo}`
-            );
-          }}
-        />
-      )}
-
-      {editingSale && (
-        <NewSaleModal
-          key={editingSale.id}
-          state={state}
-          defaultDate={editingSale.date}
-          initialSale={editingSale}
-          onClose={() => setEditingSale(null)}
-          onSave={(updated: SaleRecord) => {
-            const previousProof = editingSale.proof;
-            if (isKarachiBillSale(updated, state.parties)) {
-              const shipment = buildKarachiShipmentFromSale(
-                updated,
-                state.varieties,
-                `khi_${Date.now()}`
-              );
-              if (shipment.lines.length > 0) {
-                commitState(
-                  (prev) => ({
-                    ...prev,
-                    sales: prev.sales.filter((s) => s.id !== updated.id),
-                    karachiShipments: [...(prev.karachiShipments || []), shipment],
-                  }),
-                  `Moved Bill #${updated.billNo} to Shipments to Karachi (${shipment.referenceNo})`
-                );
-                cleanupProofFile(previousProof);
-                if (updated.proof && updated.proof.id !== previousProof?.id) {
-                  cleanupProofFile(updated.proof);
+      <AnimatePresence>
+        {showNewSale && (
+          <motion.div
+            key="modal-new-sale"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewSaleModal
+              state={state}
+              defaultDate={workingDate}
+              onClose={() => setShowNewSale(false)}
+              onSave={(sale: SaleRecord) => {
+                if (isKarachiBillSale(sale, state.parties)) {
+                  const shipment = buildKarachiShipmentFromSale(
+                    sale,
+                    state.varieties,
+                    `khi_${Date.now()}`
+                  );
+                  if (shipment.lines.length > 0) {
+                    commitState(
+                      (prev) => ({
+                        ...prev,
+                        karachiShipments: [...(prev.karachiShipments || []), shipment],
+                      }),
+                      `Routed Bill #${sale.billNo} to Shipments to Karachi (${shipment.referenceNo})`
+                    );
+                    cleanupProofFile(sale.proof);
+                    return;
+                  }
                 }
-                return;
+                commitState(
+                  (prev) => ({ ...prev, sales: [...prev.sales, sale] }),
+                  `Saved Bill #${sale.billNo}`
+                );
+              }}
+            />
+          </motion.div>
+        )}
+
+        {editingSale && (
+          <motion.div
+            key={`modal-edit-sale-${editingSale.id}`}
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewSaleModal
+              key={editingSale.id}
+              state={state}
+              defaultDate={editingSale.date}
+              initialSale={editingSale}
+              onClose={() => setEditingSale(null)}
+              onSave={(updated: SaleRecord) => {
+                const previousProof = editingSale.proof;
+                if (isKarachiBillSale(updated, state.parties)) {
+                  const shipment = buildKarachiShipmentFromSale(
+                    updated,
+                    state.varieties,
+                    `khi_${Date.now()}`
+                  );
+                  if (shipment.lines.length > 0) {
+                    commitState(
+                      (prev) => ({
+                        ...prev,
+                        sales: prev.sales.filter((s) => s.id !== updated.id),
+                        karachiShipments: [...(prev.karachiShipments || []), shipment],
+                      }),
+                      `Moved Bill #${updated.billNo} to Shipments to Karachi (${shipment.referenceNo})`
+                    );
+                    cleanupProofFile(previousProof);
+                    if (updated.proof && updated.proof.id !== previousProof?.id) {
+                      cleanupProofFile(updated.proof);
+                    }
+                    return;
+                  }
+                }
+                commitState(
+                  (prev) => ({
+                    ...prev,
+                    sales: prev.sales.map((s) => (s.id === updated.id ? updated : s)),
+                  }),
+                  `Updated Bill #${updated.billNo}`
+                );
+                if (previousProof && previousProof.id !== updated.proof?.id) {
+                  cleanupProofFile(previousProof);
+                }
+              }}
+            />
+          </motion.div>
+        )}
+
+        {paymentModalPartyId !== null && (
+          <motion.div
+            key="modal-receive-payment"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <ReceivePaymentModal
+              state={state}
+              defaultDate={workingDate}
+              initialPartyId={paymentModalPartyId || undefined}
+              onClose={() => setPaymentModalPartyId(null)}
+              onSave={(payment: PartyPayment) =>
+                commitState(
+                  (prev) => ({ ...prev, payments: [...prev.payments, payment] }),
+                  'Debtor receipt recorded'
+                )
               }
-            }
-            commitState(
-              (prev) => ({
-                ...prev,
-                sales: prev.sales.map((s) => (s.id === updated.id ? updated : s)),
-              }),
-              `Updated Bill #${updated.billNo}`
-            );
-            if (previousProof && previousProof.id !== updated.proof?.id) {
-              cleanupProofFile(previousProof);
-            }
-          }}
-        />
-      )}
+            />
+          </motion.div>
+        )}
 
-      {paymentModalPartyId !== null && (
-        <ReceivePaymentModal
-          state={state}
-          defaultDate={workingDate}
-          initialPartyId={paymentModalPartyId || undefined}
-          onClose={() => setPaymentModalPartyId(null)}
-          onSave={(payment: PartyPayment) =>
-            commitState(
-              (prev) => ({ ...prev, payments: [...prev.payments, payment] }),
-              'Debtor receipt recorded'
-            )
-          }
-        />
-      )}
+        {editingPayment && (
+          <motion.div
+            key={`modal-edit-payment-${editingPayment.id}`}
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <ReceivePaymentModal
+              key={editingPayment.id}
+              state={state}
+              defaultDate={editingPayment.date}
+              initialPayment={editingPayment}
+              onClose={() => setEditingPayment(null)}
+              onSave={(updated: PartyPayment) => {
+                const previousProof = editingPayment.proof;
+                commitState(
+                  (prev) => ({
+                    ...prev,
+                    payments: prev.payments.map((p) => (p.id === updated.id ? updated : p)),
+                  }),
+                  'Debtor receipt updated'
+                );
+                if (previousProof && previousProof.id !== updated.proof?.id) {
+                  cleanupProofFile(previousProof);
+                }
+              }}
+            />
+          </motion.div>
+        )}
 
-      {editingPayment && (
-        <ReceivePaymentModal
-          key={editingPayment.id}
-          state={state}
-          defaultDate={editingPayment.date}
-          initialPayment={editingPayment}
-          onClose={() => setEditingPayment(null)}
-          onSave={(updated: PartyPayment) => {
-            const previousProof = editingPayment.proof;
-            commitState(
-              (prev) => ({
-                ...prev,
-                payments: prev.payments.map((p) => (p.id === updated.id ? updated : p)),
-              }),
-              'Debtor receipt updated'
-            );
-            if (previousProof && previousProof.id !== updated.proof?.id) {
-              cleanupProofFile(previousProof);
-            }
-          }}
-        />
-      )}
+        {showNewDeposit && (
+          <motion.div
+            key="modal-new-deposit"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewDepositModal
+              defaultDate={workingDate}
+              onClose={() => setShowNewDeposit(false)}
+              onSave={(deposit: DepositEntry) =>
+                commitState(
+                  (prev) => ({ ...prev, deposits: [...prev.deposits, deposit] }),
+                  `Logged ${deposit.channel} deposit`
+                )
+              }
+            />
+          </motion.div>
+        )}
 
-      {showNewDeposit && (
-        <NewDepositModal
-          defaultDate={workingDate}
-          onClose={() => setShowNewDeposit(false)}
-          onSave={(deposit: DepositEntry) =>
-            commitState(
-              (prev) => ({ ...prev, deposits: [...prev.deposits, deposit] }),
-              `Logged ${deposit.channel} deposit`
-            )
-          }
-        />
-      )}
+        {editingDeposit && (
+          <motion.div
+            key={`modal-edit-deposit-${editingDeposit.id}`}
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewDepositModal
+              key={editingDeposit.id}
+              defaultDate={editingDeposit.date}
+              initialDeposit={editingDeposit}
+              onClose={() => setEditingDeposit(null)}
+              onSave={(updated: DepositEntry) => {
+                const previousProof = editingDeposit.proof;
+                commitState(
+                  (prev) => ({
+                    ...prev,
+                    deposits: prev.deposits.map((d) => (d.id === updated.id ? updated : d)),
+                  }),
+                  'Deposit entry updated'
+                );
+                if (previousProof && previousProof.id !== updated.proof?.id) {
+                  cleanupProofFile(previousProof);
+                }
+              }}
+            />
+          </motion.div>
+        )}
 
-      {editingDeposit && (
-        <NewDepositModal
-          key={editingDeposit.id}
-          defaultDate={editingDeposit.date}
-          initialDeposit={editingDeposit}
-          onClose={() => setEditingDeposit(null)}
-          onSave={(updated: DepositEntry) => {
-            const previousProof = editingDeposit.proof;
-            commitState(
-              (prev) => ({
-                ...prev,
-                deposits: prev.deposits.map((d) => (d.id === updated.id ? updated : d)),
-              }),
-              'Deposit entry updated'
-            );
-            if (previousProof && previousProof.id !== updated.proof?.id) {
-              cleanupProofFile(previousProof);
-            }
-          }}
-        />
-      )}
+        {showNewExpense && (
+          <motion.div
+            key="modal-new-expense"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewExpenseModal
+              categories={state.config.expenseCategories}
+              defaultDate={workingDate}
+              onClose={() => setShowNewExpense(false)}
+              onSave={(expense: ExpenseEntry) =>
+                commitState(
+                  (prev) => ({ ...prev, expenses: [...prev.expenses, expense] }),
+                  `Recorded expense: ${expense.category}`
+                )
+              }
+            />
+          </motion.div>
+        )}
 
-      {showNewExpense && (
-        <NewExpenseModal
-          categories={state.config.expenseCategories}
-          defaultDate={workingDate}
-          onClose={() => setShowNewExpense(false)}
-          onSave={(expense: ExpenseEntry) =>
-            commitState(
-              (prev) => ({ ...prev, expenses: [...prev.expenses, expense] }),
-              `Recorded expense: ${expense.category}`
-            )
-          }
-        />
-      )}
+        {editingExpense && (
+          <motion.div
+            key={`modal-edit-expense-${editingExpense.id}`}
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewExpenseModal
+              key={editingExpense.id}
+              categories={state.config.expenseCategories}
+              defaultDate={editingExpense.date}
+              initialExpense={editingExpense}
+              onClose={() => setEditingExpense(null)}
+              onSave={(updated: ExpenseEntry) => {
+                const previousProof = editingExpense.proof;
+                commitState(
+                  (prev) => ({
+                    ...prev,
+                    expenses: prev.expenses.map((e) => (e.id === updated.id ? updated : e)),
+                  }),
+                  'Expense voucher updated'
+                );
+                if (previousProof && previousProof.id !== updated.proof?.id) {
+                  cleanupProofFile(previousProof);
+                }
+              }}
+            />
+          </motion.div>
+        )}
 
-      {editingExpense && (
-        <NewExpenseModal
-          key={editingExpense.id}
-          categories={state.config.expenseCategories}
-          defaultDate={editingExpense.date}
-          initialExpense={editingExpense}
-          onClose={() => setEditingExpense(null)}
-          onSave={(updated: ExpenseEntry) => {
-            const previousProof = editingExpense.proof;
-            commitState(
-              (prev) => ({
-                ...prev,
-                expenses: prev.expenses.map((e) => (e.id === updated.id ? updated : e)),
-              }),
-              'Expense voucher updated'
-            );
-            if (previousProof && previousProof.id !== updated.proof?.id) {
-              cleanupProofFile(previousProof);
-            }
-          }}
-        />
-      )}
+        {showNewPurchase && (
+          <motion.div
+            key="modal-new-purchase"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewPurchaseModal
+              state={state}
+              defaultDate={workingDate}
+              onClose={() => setShowNewPurchase(false)}
+              onSave={(purchase: PurchaseRecord) =>
+                commitState(
+                  (prev) => ({ ...prev, purchases: [...prev.purchases, purchase] }),
+                  `Logged AWB #${purchase.awbNo}`
+                )
+              }
+            />
+          </motion.div>
+        )}
 
-      {showNewPurchase && (
-        <NewPurchaseModal
-          state={state}
-          defaultDate={workingDate}
-          onClose={() => setShowNewPurchase(false)}
-          onSave={(purchase: PurchaseRecord) =>
-            commitState(
-              (prev) => ({ ...prev, purchases: [...prev.purchases, purchase] }),
-              `Logged AWB #${purchase.awbNo}`
-            )
-          }
-        />
-      )}
+        {editingPurchase && (
+          <motion.div
+            key={`modal-edit-purchase-${editingPurchase.id}`}
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewPurchaseModal
+              key={editingPurchase.id}
+              state={state}
+              defaultDate={editingPurchase.date}
+              initialPurchase={editingPurchase}
+              onClose={() => setEditingPurchase(null)}
+              onSave={(updated: PurchaseRecord) =>
+                commitState(
+                  (prev) => ({
+                    ...prev,
+                    purchases: prev.purchases.map((p) => (p.id === updated.id ? updated : p)),
+                  }),
+                  `Updated AWB #${updated.awbNo}`
+                )
+              }
+            />
+          </motion.div>
+        )}
 
-      {editingPurchase && (
-        <NewPurchaseModal
-          key={editingPurchase.id}
-          state={state}
-          defaultDate={editingPurchase.date}
-          initialPurchase={editingPurchase}
-          onClose={() => setEditingPurchase(null)}
-          onSave={(updated: PurchaseRecord) =>
-            commitState(
-              (prev) => ({
-                ...prev,
-                purchases: prev.purchases.map((p) => (p.id === updated.id ? updated : p)),
-              }),
-              `Updated AWB #${updated.awbNo}`
-            )
-          }
-        />
-      )}
+        {showLogWastage && (
+          <motion.div
+            key="modal-new-wastage"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewWastageModal
+              state={state}
+              defaultDate={workingDate}
+              onClose={() => setShowLogWastage(false)}
+              onSave={(entry: WastageEntry) =>
+                commitState(
+                  (prev) => ({ ...prev, wastage: [...prev.wastage, entry] }),
+                  'Wastage stems deducted from stock'
+                )
+              }
+            />
+          </motion.div>
+        )}
 
-      {showLogWastage && (
-        <NewWastageModal
-          state={state}
-          defaultDate={workingDate}
-          onClose={() => setShowLogWastage(false)}
-          onSave={(entry: WastageEntry) =>
-            commitState(
-              (prev) => ({ ...prev, wastage: [...prev.wastage, entry] }),
-              'Wastage stems deducted from stock'
-            )
-          }
-        />
-      )}
+        {editingWastage && (
+          <motion.div
+            key={`modal-edit-wastage-${editingWastage.id}`}
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewWastageModal
+              key={editingWastage.id}
+              state={state}
+              defaultDate={editingWastage.date}
+              initialEntry={editingWastage}
+              onClose={() => setEditingWastage(null)}
+              onSave={(updated: WastageEntry) => {
+                const oldProof = editingWastage.proof;
+                commitState(
+                  (prev) => ({
+                    ...prev,
+                    wastage: prev.wastage.map((w) => (w.id === updated.id ? updated : w)),
+                  }),
+                  'Wastage entry updated'
+                );
+                if (oldProof && oldProof.id !== updated.proof?.id) {
+                  cleanupProofFile(oldProof);
+                }
+              }}
+            />
+          </motion.div>
+        )}
 
-      {editingWastage && (
-        <NewWastageModal
-          key={editingWastage.id}
-          state={state}
-          defaultDate={editingWastage.date}
-          initialEntry={editingWastage}
-          onClose={() => setEditingWastage(null)}
-          onSave={(updated: WastageEntry) => {
-            const oldProof = editingWastage.proof;
-            commitState(
-              (prev) => ({
-                ...prev,
-                wastage: prev.wastage.map((w) => (w.id === updated.id ? updated : w)),
-              }),
-              'Wastage entry updated'
-            );
-            if (oldProof && oldProof.id !== updated.proof?.id) {
-              cleanupProofFile(oldProof);
-            }
-          }}
-        />
-      )}
+        {karachiModalVarietyId !== null && (
+          <motion.div
+            key="modal-karachi-shipment"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <NewKarachiShipmentModal
+              state={state}
+              defaultDate={workingDate}
+              initialVarietyId={karachiModalVarietyId || undefined}
+              onClose={() => setKarachiModalVarietyId(null)}
+              onSave={(shipment: KarachiShipment, logFreightAsExpense: boolean) =>
+                commitState(
+                  (prev) => ({
+                    ...prev,
+                    karachiShipments: [...(prev.karachiShipments || []), shipment],
+                    expenses:
+                      logFreightAsExpense && shipment.freightCost && shipment.linkedExpenseId
+                        ? [
+                            ...prev.expenses,
+                            {
+                              id: shipment.linkedExpenseId,
+                              date: shipment.date,
+                              category: 'Cargo Bill',
+                              description: `Karachi shipment ${shipment.referenceNo} (${shipment.transportMode})`,
+                              amount: shipment.freightCost,
+                            },
+                          ]
+                        : prev.expenses,
+                  }),
+                  `Dispatched ${shipment.referenceNo} to Karachi · Stock updated`
+                )
+              }
+            />
+          </motion.div>
+        )}
 
-      {karachiModalVarietyId !== null && (
-        <NewKarachiShipmentModal
-          state={state}
-          defaultDate={workingDate}
-          initialVarietyId={karachiModalVarietyId || undefined}
-          onClose={() => setKarachiModalVarietyId(null)}
-          onSave={(shipment: KarachiShipment, logFreightAsExpense: boolean) =>
-            commitState(
-              (prev) => ({
-                ...prev,
-                karachiShipments: [...(prev.karachiShipments || []), shipment],
-                expenses:
-                  logFreightAsExpense && shipment.freightCost && shipment.linkedExpenseId
-                    ? [
-                        ...prev.expenses,
-                        {
-                          id: shipment.linkedExpenseId,
-                          date: shipment.date,
-                          category: 'Cargo Bill',
-                          description: `Karachi shipment ${shipment.referenceNo} (${shipment.transportMode})`,
-                          amount: shipment.freightCost,
-                        },
-                      ]
-                    : prev.expenses,
-              }),
-              `Dispatched ${shipment.referenceNo} to Karachi · Stock updated`
-            )
-          }
-        />
-      )}
+        {showAddParty && (
+          <motion.div
+            key="modal-add-party"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <AddPartyModal
+              nextSrNo={nextPartySrNo}
+              onClose={() => setShowAddParty(false)}
+              onSave={(party: Party) =>
+                commitState(
+                  (prev) => ({ ...prev, parties: [...prev.parties, party] }),
+                  `Added party: ${party.name}`
+                )
+              }
+            />
+          </motion.div>
+        )}
 
-      {showAddParty && (
-        <AddPartyModal
-          nextSrNo={nextPartySrNo}
-          onClose={() => setShowAddParty(false)}
-          onSave={(party: Party) =>
-            commitState(
-              (prev) => ({ ...prev, parties: [...prev.parties, party] }),
-              `Added party: ${party.name}`
-            )
-          }
-        />
-      )}
+        {showResetModal && (
+          <motion.div
+            key="modal-reset-ledger"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <ResetLedgerModal
+              activeTab={
+                activeTab === 'stock' && stockSubTab === 'KARACHI'
+                  ? 'karachi'
+                  : activeTab === 'stock' && stockSubTab === 'CALCULATOR'
+                    ? 'stock_calculator'
+                    : activeTab === 'reports' && reportsSubTab === 'MONTHLY'
+                      ? 'monthly'
+                      : activeTab === 'reports' && reportsSubTab === 'PRINT'
+                        ? 'print'
+                        : activeTab
+              }
+              activeTabLabel={
+                activeTab === 'stock' && stockSubTab === 'KARACHI'
+                  ? 'Shipments to Karachi'
+                  : activeTab === 'stock' && stockSubTab === 'CALCULATOR'
+                    ? 'Stock Calculator'
+                    : activeTab === 'reports' && reportsSubTab === 'MONTHLY'
+                      ? 'Monthly Report'
+                      : activeTab === 'reports' && reportsSubTab === 'PRINT'
+                        ? 'Print Reports'
+                        : activeTab === 'reports'
+                          ? 'Daily Report & CSV'
+                          : activeNavItem.label
+              }
+              state={state}
+              defaultDate={workingDate}
+              onExportBackup={handleExportBackup}
+              onClose={() => setShowResetModal(false)}
+              onExecute={handleExecuteReset}
+            />
+          </motion.div>
+        )}
 
+        {showCloudModal && (
+          <motion.div
+            key="modal-cloud-save"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <CloudSaveModal
+              user={cloudUser}
+              cloudMeta={cloudMeta}
+              localState={state}
+              autoSync={cloudAutoSync}
+              isBusy={cloudBusy}
+              conflict={cloudConflict}
+              onSignIn={handleCloudSignIn}
+              onSignOut={handleCloudSignOut}
+              onSaveToCloud={handleCloudSaveNow}
+              onRestoreFromCloud={handleCloudRestoreNow}
+              onToggleAutoSync={handleToggleCloudAutoSync}
+              onExportBackup={handleExportBackup}
+              onTriggerImportBackup={() => backupInputRef.current?.click()}
+              onClose={() => setShowCloudModal(false)}
+            />
+          </motion.div>
+        )}
 
+        {confirmDialog && (
+          <motion.div
+            key="modal-confirm"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <ConfirmActionModal
+              title={confirmDialog.title}
+              message={confirmDialog.message}
+              confirmLabel={confirmDialog.confirmLabel}
+              onCancel={() => setConfirmDialog(null)}
+              onConfirm={confirmDialog.onConfirm}
+            />
+          </motion.div>
+        )}
 
-      {showResetModal && (
-        <ResetLedgerModal
-          activeTab={
-            activeTab === 'stock' && stockSubTab === 'KARACHI'
-              ? 'karachi'
-              : activeTab === 'stock' && stockSubTab === 'CALCULATOR'
-                ? 'stock_calculator'
-                : activeTab === 'reports' && reportsSubTab === 'MONTHLY'
-                  ? 'monthly'
-                  : activeTab === 'reports' && reportsSubTab === 'PRINT'
-                    ? 'print'
-                    : activeTab
-          }
-          activeTabLabel={
-            activeTab === 'stock' && stockSubTab === 'KARACHI'
-              ? 'Shipments to Karachi'
-              : activeTab === 'stock' && stockSubTab === 'CALCULATOR'
-                ? 'Stock Calculator'
-                : activeTab === 'reports' && reportsSubTab === 'MONTHLY'
-                  ? 'Monthly Report'
-                  : activeTab === 'reports' && reportsSubTab === 'PRINT'
-                    ? 'Print Reports'
-                    : activeTab === 'reports'
-                      ? 'Daily Report & CSV'
-                      : activeNavItem.label
-          }
-          state={state}
-          defaultDate={workingDate}
-          onExportBackup={handleExportBackup}
-          onClose={() => setShowResetModal(false)}
-          onExecute={handleExecuteReset}
-        />
-      )}
+        {proofViewer && (
+          <motion.div
+            key="modal-proof-viewer"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <ProofViewerModal
+              target={proofViewer}
+              onClose={() => setProofViewer(null)}
+              onNotify={showToast}
+            />
+          </motion.div>
+        )}
 
-      {showCloudModal && (
-        <CloudSaveModal
-          user={cloudUser}
-          cloudMeta={cloudMeta}
-          localState={state}
-          autoSync={cloudAutoSync}
-          isBusy={cloudBusy}
-          conflict={cloudConflict}
-          onSignIn={handleCloudSignIn}
-          onSignOut={handleCloudSignOut}
-          onSaveToCloud={handleCloudSaveNow}
-          onRestoreFromCloud={handleCloudRestoreNow}
-          onToggleAutoSync={handleToggleCloudAutoSync}
-          onExportBackup={handleExportBackup}
-          onTriggerImportBackup={() => backupInputRef.current?.click()}
-          onClose={() => setShowCloudModal(false)}
-        />
-      )}
-
-      {confirmDialog && (
-        <ConfirmActionModal
-          title={confirmDialog.title}
-          message={confirmDialog.message}
-          confirmLabel={confirmDialog.confirmLabel}
-          onCancel={() => setConfirmDialog(null)}
-          onConfirm={confirmDialog.onConfirm}
-        />
-      )}
-
-      {proofViewer && (
-        <ProofViewerModal
-          target={proofViewer}
-          onClose={() => setProofViewer(null)}
-          onNotify={showToast}
-        />
-      )}
-
-      {printDoc && (
-        <PrintPreviewModal
-          title={printDoc.title}
-          subtitle={printDoc.subtitle}
-          filename={printDoc.filename}
-          html={printDoc.html}
-          onClose={() => setPrintDoc(null)}
-        />
-      )}
+        {printDoc && (
+          <motion.div
+            key="modal-print-preview"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.16, 1, 0.3, 1] } }}
+            className="fixed inset-0 z-50"
+          >
+            <PrintPreviewModal
+              title={printDoc.title}
+              subtitle={printDoc.subtitle}
+              filename={printDoc.filename}
+              html={printDoc.html}
+              onClose={() => setPrintDoc(null)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Floating Quick Entry Button */}
       <FloatingQuickActions
@@ -2456,6 +2637,8 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

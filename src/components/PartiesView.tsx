@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Banknote, FileText, Pencil, Plus, Printer, Search, UserPlus, X } from 'lucide-react';
 import { LedgerState, PartyComputedBalance, PartyPayment, SaleRecord } from '../types/ledger';
 import {
@@ -286,9 +287,26 @@ export const PartiesView: React.FC<PartiesViewProps> = ({
       </div>
 
       {/* Party Statement Drawer */}
-      {selectedPartyObj && (
-        <div className="animate-backdrop fixed inset-0 z-50 flex items-center justify-end bg-slate-950/75">
-          <div className="animate-drawer-right flex h-full w-full max-w-2xl flex-col border-l border-slate-800 bg-slate-900">
+      <AnimatePresence>
+        {selectedPartyObj && (
+          <motion.div
+            key="party-statement-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            onClick={() => setSelectedPartyId(null)}
+            className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/75"
+          >
+            <motion.div
+              key={selectedPartyObj.party.id}
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex h-full w-full max-w-2xl flex-col border-l border-slate-800 bg-slate-900 shadow-2xl"
+            >
             <div className="flex items-start justify-between border-b border-slate-800 px-6 py-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -447,9 +465,10 @@ export const PartiesView: React.FC<PartiesViewProps> = ({
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </motion.div>
+        </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
