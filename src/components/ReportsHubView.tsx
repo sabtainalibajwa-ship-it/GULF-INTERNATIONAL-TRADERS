@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { CalendarRange, FileSpreadsheet, Printer } from 'lucide-react';
 import { LedgerState } from '../types/ledger';
 import { CsvImportSummary } from '../utils/ledgerEngine';
@@ -52,74 +53,97 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
             role="tab"
             aria-selected={subTab === 'DAILY'}
             onClick={() => setSubTab('DAILY')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               subTab === 'DAILY'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            Daily Report &amp; CSV
+            {subTab === 'DAILY' && (
+              <motion.span
+                layoutId="reports-subtab-pill"
+                transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+              />
+            )}
+            <FileSpreadsheet className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Daily Report &amp; CSV</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={subTab === 'MONTHLY'}
             onClick={() => setSubTab('MONTHLY')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               subTab === 'MONTHLY'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <CalendarRange className="h-3.5 w-3.5" />
-            Monthly Report
+            {subTab === 'MONTHLY' && (
+              <motion.span
+                layoutId="reports-subtab-pill"
+                transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+              />
+            )}
+            <CalendarRange className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Monthly Report</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={subTab === 'PRINT'}
             onClick={() => setSubTab('PRINT')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               subTab === 'PRINT'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Printer className="h-3.5 w-3.5" />
-            Print Reports
+            {subTab === 'PRINT' && (
+              <motion.span
+                layoutId="reports-subtab-pill"
+                transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+              />
+            )}
+            <Printer className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Print Reports</span>
           </button>
         </div>
       </div>
 
-      {subTab === 'DAILY' && (
-        <DailyReportView
-          state={state}
-          onApplyImport={onApplyImport}
-          onPrintReport={onPrintReport}
-          registerPrintHandler={registerPrintHandler}
-        />
-      )}
+      <div key={subTab} className="animate-view-enter">
+        {subTab === 'DAILY' && (
+          <DailyReportView
+            state={state}
+            onApplyImport={onApplyImport}
+            onPrintReport={onPrintReport}
+            registerPrintHandler={registerPrintHandler}
+          />
+        )}
 
-      {subTab === 'MONTHLY' && (
-        <MonthlyReportView
-          state={state}
-          defaultDate={defaultDate}
-          onPrintReport={onPrintReport}
-          registerPrintHandler={registerPrintHandler}
-        />
-      )}
+        {subTab === 'MONTHLY' && (
+          <MonthlyReportView
+            state={state}
+            defaultDate={defaultDate}
+            onPrintReport={onPrintReport}
+            registerPrintHandler={registerPrintHandler}
+          />
+        )}
 
-      {subTab === 'PRINT' && (
-        <PrintCenterView
-          state={state}
-          defaultDate={defaultDate}
-          onExportJsonBackup={onExportJsonBackup}
-          onPrintReport={onPrintReport}
-          registerPrintHandler={registerPrintHandler}
-          onNotify={onNotify}
-        />
-      )}
+        {subTab === 'PRINT' && (
+          <PrintCenterView
+            state={state}
+            defaultDate={defaultDate}
+            onExportJsonBackup={onExportJsonBackup}
+            onPrintReport={onPrintReport}
+            registerPrintHandler={registerPrintHandler}
+            onNotify={onNotify}
+          />
+        )}
+      </div>
     </div>
   );
 };

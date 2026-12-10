@@ -287,8 +287,8 @@ export const PartiesView: React.FC<PartiesViewProps> = ({
 
       {/* Party Statement Drawer */}
       {selectedPartyObj && (
-        <div className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/75">
-          <div className="flex h-full w-full max-w-2xl flex-col border-l border-slate-800 bg-slate-900">
+        <div className="animate-backdrop fixed inset-0 z-50 flex items-center justify-end bg-slate-950/75">
+          <div className="animate-drawer-right flex h-full w-full max-w-2xl flex-col border-l border-slate-800 bg-slate-900">
             <div className="flex items-start justify-between border-b border-slate-800 px-6 py-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">

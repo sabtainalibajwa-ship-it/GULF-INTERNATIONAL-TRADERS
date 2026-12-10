@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { FileText, Flower2, Package, Plus, Printer, Trash2, Truck } from 'lucide-react';
 import { KarachiShipment, LedgerState } from '../types/ledger';
 import {
@@ -175,26 +176,52 @@ export const KarachiShipmentsView: React.FC<KarachiShipmentsViewProps> = ({
 
       {/* Control Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-slate-800 bg-slate-900 p-1">
+        <div
+          role="tablist"
+          aria-label="Karachi shipment views"
+          className="inline-flex rounded-lg border border-slate-800 bg-slate-900 p-1"
+        >
           <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'REGISTER'}
             onClick={() => setSubTab('REGISTER')}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`relative rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
               subTab === 'REGISTER'
-                ? 'bg-emerald-600 text-white'
+                ? 'text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Dispatch Register ({filteredShipments.length})
+            {subTab === 'REGISTER' && (
+              <motion.span
+                layoutId="karachi-subtab-pill"
+                transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                className="pointer-events-none absolute inset-0 rounded-md bg-emerald-600 shadow-xs"
+              />
+            )}
+            <span className="relative z-10">
+              Dispatch Register ({filteredShipments.length})
+            </span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'STOCK_IMPACT'}
             onClick={() => setSubTab('STOCK_IMPACT')}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`relative rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
               subTab === 'STOCK_IMPACT'
-                ? 'bg-emerald-600 text-white'
+                ? 'text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Stock Impact by Variety
+            {subTab === 'STOCK_IMPACT' && (
+              <motion.span
+                layoutId="karachi-subtab-pill"
+                transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                className="pointer-events-none absolute inset-0 rounded-md bg-emerald-600 shadow-xs"
+              />
+            )}
+            <span className="relative z-10">Stock Impact by Variety</span>
           </button>
         </div>
 
@@ -228,6 +255,7 @@ export const KarachiShipmentsView: React.FC<KarachiShipmentsViewProps> = ({
         </div>
       </div>
 
+      <div key={subTab} className="animate-view-enter">
       {/* Sub-tab 1: Dispatch Register */}
       {subTab === 'REGISTER' && (
         <div className="rounded-xl border border-slate-800 bg-slate-900">
@@ -469,6 +497,7 @@ export const KarachiShipmentsView: React.FC<KarachiShipmentsViewProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

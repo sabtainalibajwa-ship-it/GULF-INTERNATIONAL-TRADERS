@@ -498,8 +498,8 @@ export const SalesRegisterView: React.FC<SalesRegisterViewProps> = ({
           const liveSale = state.sales.find((s) => s.id === selectedSale.id);
           if (!liveSale) return null;
           return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4">
-              <div className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-6">
+            <div className="animate-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4">
+              <div className="animate-dialog w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-6">
                 <div className="flex items-start justify-between border-b border-slate-800 pb-4">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">

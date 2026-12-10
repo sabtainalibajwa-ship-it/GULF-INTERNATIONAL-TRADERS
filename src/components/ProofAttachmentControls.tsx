@@ -147,7 +147,7 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
       />
 
       {!proof ? (
-        <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="animate-pop-in mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
             disabled={uploading}
@@ -189,7 +189,7 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
           </button>
         </div>
       ) : (
-        <div className="mt-1 flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-950 p-2">
+        <div className="animate-pop-in mt-1 flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-950 p-2">
           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-slate-800 bg-slate-900">
             {isPdf ? (
               <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 bg-rose-500/10 text-rose-300">
@@ -294,8 +294,8 @@ export const ProofRowButton: React.FC<ProofRowButtonProps> = ({
         title={`View ${isPdf ? 'PDF' : 'picture'} proof: ${proof.name}`}
         className={
           compact
-            ? 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-emerald-400 hover:bg-emerald-500/10'
-            : 'inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 whitespace-nowrap'
+            ? 'animate-pop-in inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-emerald-400 hover:bg-emerald-500/10'
+            : 'animate-pop-in inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 whitespace-nowrap'
         }
       >
         {isPdf ? (
@@ -462,11 +462,11 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4"
+      className="animate-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900"
+        className="animate-dialog flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 px-5 py-4">
@@ -504,7 +504,7 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
             </div>
           ) : blobUrl ? (
             isPdf ? (
-              <div className="flex w-full flex-col gap-2">
+              <div className="animate-backdrop flex w-full flex-col gap-2">
                 <iframe
                   src={blobUrl}
                   title={target.proof.name}
@@ -518,7 +518,7 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
               <img
                 src={blobUrl}
                 alt={target.proof.name}
-                className="max-h-[68vh] w-auto max-w-full rounded-lg border border-slate-800 object-contain"
+                className="animate-backdrop max-h-[68vh] w-auto max-w-full rounded-lg border border-slate-800 object-contain"
               />
             )
           ) : null}

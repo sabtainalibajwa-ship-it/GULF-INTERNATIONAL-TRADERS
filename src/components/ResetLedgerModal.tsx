@@ -184,11 +184,11 @@ export const ResetLedgerModal: React.FC<ResetLedgerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-0 sm:items-center sm:p-4"
+      className="animate-backdrop fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-0 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)] shadow-2xl sm:rounded-xl sm:pb-0"
+        className="animate-modal flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)] shadow-2xl sm:rounded-xl sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 px-4 py-3.5 sm:px-5 sm:py-4">

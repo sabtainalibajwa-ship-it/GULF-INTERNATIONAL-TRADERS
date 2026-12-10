@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   AlertTriangle,
   Calculator,
@@ -403,58 +404,114 @@ export const StockPurchasesView: React.FC<StockPurchasesViewProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
+        <div
+          role="tablist"
+          aria-label="Stock and purchases sections"
+          className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1"
+        >
           <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'STOCK'}
             onClick={() => setSubTab('STOCK')}
-            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`relative rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               subTab === 'STOCK'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Stock Reconciliation
+            {subTab === 'STOCK' && (
+              <motion.span
+                layoutId="stock-subtab-pill"
+                transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+              />
+            )}
+            <span className="relative z-10">Stock Reconciliation</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'PURCHASES'}
             onClick={() => setSubTab('PURCHASES')}
-            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`relative rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               subTab === 'PURCHASES'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            AWB Purchases ({state.purchases.length})
+            {subTab === 'PURCHASES' && (
+              <motion.span
+                layoutId="stock-subtab-pill"
+                transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+              />
+            )}
+            <span className="relative z-10">AWB Purchases ({state.purchases.length})</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'WASTAGE'}
             onClick={() => setSubTab('WASTAGE')}
-            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`relative rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               subTab === 'WASTAGE'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Wastage Log ({state.wastage.length})
+            {subTab === 'WASTAGE' && (
+              <motion.span
+                layoutId="stock-subtab-pill"
+                transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+              />
+            )}
+            <span className="relative z-10">Wastage Log ({state.wastage.length})</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'CALCULATOR'}
             onClick={() => setSubTab('CALCULATOR')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               subTab === 'CALCULATOR'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Calculator className="h-3.5 w-3.5" />
-            Stock Calculator
+            {subTab === 'CALCULATOR' && (
+              <motion.span
+                layoutId="stock-subtab-pill"
+                transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+              />
+            )}
+            <Calculator className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Stock Calculator</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'KARACHI'}
             onClick={() => setSubTab('KARACHI')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               subTab === 'KARACHI'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'text-white'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Truck className="h-3.5 w-3.5" />
-            Shipments to Karachi ({(state.karachiShipments || []).length})
+            {subTab === 'KARACHI' && (
+              <motion.span
+                layoutId="stock-subtab-pill"
+                transition={{ type: 'spring', stiffness: 480, damping: 36 }}
+                className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+              />
+            )}
+            <Truck className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">
+              Shipments to Karachi ({(state.karachiShipments || []).length})
+            </span>
           </button>
         </div>
 
@@ -492,6 +549,7 @@ export const StockPurchasesView: React.FC<StockPurchasesViewProps> = ({
         )}
       </div>
 
+      <div key={subTab} className="animate-view-enter">
       {subTab === 'STOCK' && (
         <div className="rounded-xl border border-slate-800 bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
@@ -1217,6 +1275,7 @@ export const StockPurchasesView: React.FC<StockPurchasesViewProps> = ({
           registerPrintHandler={registerPrintHandler}
         />
       )}
+      </div>
     </div>
   );
 };

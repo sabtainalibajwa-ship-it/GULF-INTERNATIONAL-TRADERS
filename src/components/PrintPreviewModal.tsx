@@ -18,8 +18,8 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   onClose,
 }) => {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-0 sm:items-center sm:p-4">
-      <div className="flex h-[94dvh] w-full max-w-4xl flex-col rounded-t-2xl border border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)] shadow-2xl sm:h-[90dvh] sm:rounded-xl sm:pb-0">
+    <div className="animate-backdrop fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-0 sm:items-center sm:p-4">
+      <div className="animate-modal flex h-[94dvh] w-full max-w-4xl flex-col rounded-t-2xl border border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)] shadow-2xl sm:h-[90dvh] sm:rounded-xl sm:pb-0">
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-800 px-4 py-3 sm:gap-3 sm:px-5 sm:py-4">
           <div className="min-w-0 flex-1">
             <h3 className="truncate font-display text-sm font-bold text-white sm:text-base">{title}</h3>

@@ -61,7 +61,7 @@ export const CloudLoginGate: React.FC<CloudLoginGateProps> = ({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-emerald-500/10 via-emerald-500/[0.03] to-transparent"
       />
-      <div className="relative w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-7 shadow-2xl sm:p-9">
+      <div className="animate-dialog relative w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-7 shadow-2xl sm:p-9">
         <div className="flex items-center gap-3.5 border-b border-slate-800 pb-6">
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${

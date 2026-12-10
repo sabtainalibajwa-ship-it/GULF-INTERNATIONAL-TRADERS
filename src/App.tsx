@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Check,
   Cloud,
@@ -1359,16 +1360,22 @@ export default function App() {
   return (
     <div className="flex min-h-dvh bg-slate-950 text-slate-100">
       {/* Mobile Sidebar Backdrop */}
-      {mobileMenuOpen && (
-        <div
-          onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-950/75 backdrop-blur-[1px] lg:hidden"
-        />
-      )}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 z-30 bg-slate-950/75 backdrop-blur-[1px] lg:hidden"
+          />
+        )}
+      </AnimatePresence>
 
       {/* Left Sidebar Rail */}
       <aside
-        className={`no-print fixed inset-y-0 left-0 z-40 flex h-dvh w-[min(17.5rem,84vw)] flex-col overflow-hidden border-r border-slate-800 bg-slate-900 text-slate-100 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:w-[260px] lg:translate-x-0 ${
+        className={`no-print fixed inset-y-0 left-0 z-40 flex h-dvh w-[min(17.5rem,84vw)] flex-col overflow-hidden border-r border-slate-800 bg-slate-900 text-slate-100 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:sticky lg:top-0 lg:h-screen lg:w-[260px] lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -1408,18 +1415,25 @@ export default function App() {
                     setActiveTab(item.id);
                     setMobileMenuOpen(false);
                   }}
-                  className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] transition whitespace-nowrap ${
+                  className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] transition whitespace-nowrap ${
                     active
-                      ? 'border border-emerald-500/25 bg-emerald-500/12 font-semibold text-emerald-300 shadow-xs'
-                      : 'border border-transparent font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                      ? 'font-semibold text-emerald-300'
+                      : 'font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white'
                   }`}
                 >
+                  {active && (
+                    <motion.span
+                      layoutId="sidebar-active-pill"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36, mass: 0.7 }}
+                      className="pointer-events-none absolute inset-0 rounded-xl border border-emerald-500/25 bg-emerald-500/12 shadow-xs"
+                    />
+                  )}
                   <Icon
-                    className={`h-4 w-4 shrink-0 transition ${
+                    className={`relative z-10 h-4 w-4 shrink-0 transition ${
                       active ? 'text-emerald-400' : 'text-slate-400 group-hover:text-slate-200'
                     }`}
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span className="relative z-10 truncate">{item.label}</span>
                 </button>
               );
             })}
@@ -1587,14 +1601,21 @@ export default function App() {
                 aria-pressed={theme === 'light'}
                 aria-label="Light theme"
                 title="Switch to Light theme"
-                className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold transition sm:px-2.5 ${
+                className={`relative inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold transition sm:px-2.5 ${
                   theme === 'light'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Sun className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">Light</span>
+                {theme === 'light' && (
+                  <motion.span
+                    layoutId="header-theme-pill"
+                    transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                    className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+                  />
+                )}
+                <Sun className="relative z-10 h-3.5 w-3.5" />
+                <span className="relative z-10 hidden lg:inline">Light</span>
               </button>
               <button
                 type="button"
@@ -1602,14 +1623,21 @@ export default function App() {
                 aria-pressed={theme === 'dark'}
                 aria-label="Dark theme"
                 title="Switch to Dark theme"
-                className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold transition sm:px-2.5 ${
+                className={`relative inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold transition sm:px-2.5 ${
                   theme === 'dark'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Moon className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">Dark</span>
+                {theme === 'dark' && (
+                  <motion.span
+                    layoutId="header-theme-pill"
+                    transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                    className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-600 shadow-xs"
+                  />
+                )}
+                <Moon className="relative z-10 h-3.5 w-3.5" />
+                <span className="relative z-10 hidden lg:inline">Dark</span>
               </button>
             </div>
             <button
@@ -1660,6 +1688,12 @@ export default function App() {
 
         {/* Active View Canvas */}
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-3.5 pb-[calc(env(safe-area-inset-bottom)+5.75rem)] sm:p-6 sm:pb-24">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          >
           {activeTab === 'overview' && (
             <OverviewView
               state={state}
@@ -1966,6 +2000,7 @@ export default function App() {
               onNotify={showToast}
             />
           )}
+          </motion.div>
         </main>
       </div>
 
@@ -2407,11 +2442,20 @@ export default function App() {
       />
 
       {/* Non-blocking status toast */}
-      {toast && (
-        <div className="no-print fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] z-50 rounded-xl border border-slate-700 bg-slate-800/95 px-4 py-2.5 text-center text-xs font-medium text-white shadow-2xl backdrop-blur-md sm:inset-x-auto sm:bottom-24 sm:right-6 sm:max-w-sm sm:text-left">
-          {toast}
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key={toast}
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="no-print fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] z-50 rounded-xl border border-slate-700 bg-slate-800/95 px-4 py-2.5 text-center text-xs font-medium text-white shadow-2xl backdrop-blur-md sm:inset-x-auto sm:bottom-24 sm:right-6 sm:max-w-sm sm:text-left"
+          >
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
