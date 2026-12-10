@@ -548,11 +548,11 @@ export default function App() {
           ...prev,
           deposits: prev.deposits.map((d) => (d.id === deposit.id ? { ...d, proof: uploaded } : d)),
         }),
-        'Proof picture attached'
+        'Proof file attached'
       );
       if (oldProof && oldProof.id !== uploaded.id) cleanupProofFile(oldProof);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not attach proof picture');
+      showToast(err instanceof Error ? err.message : 'Could not attach proof file');
     }
   };
 
@@ -579,7 +579,7 @@ export default function App() {
               d.id === deposit.id ? { ...d, proof: undefined } : d
             ),
           }),
-          'Proof picture removed'
+          'Proof file removed'
         );
       },
     });
@@ -594,11 +594,11 @@ export default function App() {
           ...prev,
           payments: prev.payments.map((p) => (p.id === payment.id ? { ...p, proof: uploaded } : p)),
         }),
-        'Proof picture attached'
+        'Proof file attached'
       );
       if (oldProof && oldProof.id !== uploaded.id) cleanupProofFile(oldProof);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not attach proof picture');
+      showToast(err instanceof Error ? err.message : 'Could not attach proof file');
     }
   };
 
@@ -627,7 +627,7 @@ export default function App() {
               p.id === payment.id ? { ...p, proof: undefined } : p
             ),
           }),
-          'Proof picture removed'
+          'Proof file removed'
         );
       },
     });
@@ -642,11 +642,11 @@ export default function App() {
           ...prev,
           sales: prev.sales.map((s) => (s.id === sale.id ? { ...s, proof: uploaded } : s)),
         }),
-        'Proof picture attached'
+        'Proof file attached'
       );
       if (oldProof && oldProof.id !== uploaded.id) cleanupProofFile(oldProof);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not attach proof picture');
+      showToast(err instanceof Error ? err.message : 'Could not attach proof file');
     }
   };
 
@@ -674,7 +674,7 @@ export default function App() {
             ...prev,
             sales: prev.sales.map((s) => (s.id === sale.id ? { ...s, proof: undefined } : s)),
           }),
-          'Proof picture removed'
+          'Proof file removed'
         );
       },
     });
@@ -689,11 +689,11 @@ export default function App() {
           ...prev,
           expenses: prev.expenses.map((e) => (e.id === expense.id ? { ...e, proof: uploaded } : e)),
         }),
-        'Proof picture attached'
+        'Proof file attached'
       );
       if (oldProof && oldProof.id !== uploaded.id) cleanupProofFile(oldProof);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not attach proof picture');
+      showToast(err instanceof Error ? err.message : 'Could not attach proof file');
     }
   };
 
@@ -718,7 +718,7 @@ export default function App() {
               e.id === expense.id ? { ...e, proof: undefined } : e
             ),
           }),
-          'Proof picture removed'
+          'Proof file removed'
         );
       },
     });
@@ -733,11 +733,11 @@ export default function App() {
           ...prev,
           wastage: prev.wastage.map((w) => (w.id === entry.id ? { ...w, proof: uploaded } : w)),
         }),
-        'Damage photo proof attached'
+        'Damage proof attached'
       );
       if (oldProof && oldProof.id !== uploaded.id) cleanupProofFile(oldProof);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not attach proof picture');
+      showToast(err instanceof Error ? err.message : 'Could not attach proof file');
     }
   };
 
@@ -766,7 +766,7 @@ export default function App() {
               w.id === entry.id ? { ...w, proof: undefined } : w
             ),
           }),
-          'Proof picture removed'
+          'Proof file removed'
         );
       },
     });

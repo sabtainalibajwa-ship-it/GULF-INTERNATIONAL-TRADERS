@@ -47,7 +47,7 @@ import { normalizeLedgerState } from './ledgerApi';
 // Blueprint constants synchronized verbatim with firebase-blueprint.json & firestore.rules
 const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
 const DATE_PATTERN = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
-const PROOF_ID_PATTERN = /^proof_[a-f0-9]{32}\.(jpg|png|webp|gif)$/;
+const PROOF_ID_PATTERN = /^proof_[a-f0-9]{32}\.(jpg|png|webp|gif|pdf)$/;
 const MAX_ID_LEN = 128;
 const MAX_LIST_ITEMS = 100;
 const QUERY_PAGE_LIMIT = 1000;
@@ -82,6 +82,7 @@ const ALLOWED_PROOF_MIMES: ReadonlySet<ProofAttachment['mimeType']> = new Set([
   'image/png',
   'image/webp',
   'image/gif',
+  'application/pdf',
 ]);
 const ALLOWED_WASTAGE_CATEGORIES: ReadonlySet<WastageCategory> = new Set([
   'Transit Damage',

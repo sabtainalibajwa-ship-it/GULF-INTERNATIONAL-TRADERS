@@ -11,7 +11,7 @@ export type PurchaseSupplier = 'Malaysia' | 'Kap Lok' | 'Fresh Ex' | 'Kenya' | s
 export interface ProofAttachment {
   id: string;
   name: string;
-  mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif' | 'application/pdf';
   size: number;
   uploadedAt: string;
 }

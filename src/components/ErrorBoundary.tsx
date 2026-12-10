@@ -41,7 +41,7 @@ export class ErrorBoundary extends React.Component<
                   Something went wrong
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Gulf International Traders — Lahore Branch
+                  Gulf International Traders — Multi-Branch Business Ledger
                 </p>
               </div>
             </div>

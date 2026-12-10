@@ -27,7 +27,7 @@ let ledgerClearedInMemory = false;
 const MAX_PROOF_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_PROOF_DOWNLOAD_BYTES = 12 * 1024 * 1024; // 12 MB upstream guard
 const MAX_PROOF_BASE64_CHARS = Math.ceil((MAX_PROOF_BYTES * 4) / 3) + 128;
-const PROOF_ID_PATTERN = /^proof_[a-f0-9]{32}\.(jpg|png|webp|gif)$/;
+const PROOF_ID_PATTERN = /^proof_[a-f0-9]{32}\.(jpg|png|webp|gif|pdf)$/;
 const CLOUDINARY_PROOF_PREFIX = 'gulf-ledger/proofs';
 const CLOUDINARY_CLOUD_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]{0,99}$/i;
 const CLOUDINARY_DOWNLOAD_TTL_SECONDS = 60;
@@ -35,14 +35,20 @@ const CLOUDINARY_UPLOAD_TIMEOUT_MS = 30000;
 const CLOUDINARY_DOWNLOAD_TIMEOUT_MS = 20000;
 const MAX_CLOUDINARY_REDIRECTS = 2;
 
-type ProofExt = 'jpg' | 'png' | 'webp' | 'gif';
-type ProofMime = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+type ProofExt = 'jpg' | 'png' | 'webp' | 'gif' | 'pdf';
+type ProofMime =
+  | 'image/jpeg'
+  | 'image/png'
+  | 'image/webp'
+  | 'image/gif'
+  | 'application/pdf';
 
 const PROOF_MIME_BY_EXT: Record<ProofExt, ProofMime> = {
   jpg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
   gif: 'image/gif',
+  pdf: 'application/pdf',
 };
 
 interface CloudinaryConfig {
@@ -57,6 +63,7 @@ interface ParsedProofId {
   ext: ProofExt;
   mimeType: ProofMime;
   publicId: string;
+  resourceType: 'image' | 'raw';
 }
 
 let configuredCloudinaryFingerprint = '';
@@ -310,7 +317,13 @@ function getCloudinaryConfig(): CloudinaryConfig | null {
 }
 
 function isProofExt(value: string): value is ProofExt {
-  return value === 'jpg' || value === 'png' || value === 'webp' || value === 'gif';
+  return (
+    value === 'jpg' ||
+    value === 'png' ||
+    value === 'webp' ||
+    value === 'gif' ||
+    value === 'pdf'
+  );
 }
 
 function normalizeCloudinaryFormat(rawFormat: unknown, fallbackExt: ProofExt): ProofExt {
@@ -328,12 +341,17 @@ function parseProofId(rawId: string): ParsedProofId | null {
   const stem = id.slice(0, dotIdx);
   const ext = id.slice(dotIdx + 1);
   if (!isProofExt(ext)) return null;
+  const isPdf = ext === 'pdf';
   return {
     id,
     stem,
     ext,
     mimeType: PROOF_MIME_BY_EXT[ext],
-    publicId: `${CLOUDINARY_PROOF_PREFIX}/${stem}`,
+    // Store PDFs as Cloudinary 'raw' with explicit .pdf suffix to avoid image-PDF delivery blocks
+    publicId: isPdf
+      ? `${CLOUDINARY_PROOF_PREFIX}/${stem}.pdf`
+      : `${CLOUDINARY_PROOF_PREFIX}/${stem}`,
+    resourceType: isPdf ? 'raw' : 'image',
   };
 }
 
@@ -369,7 +387,11 @@ async function uploadBufferToCloudinaryPrivate(
   if (!cfg) {
     throw new Error('STORAGE_NOT_CONFIGURED');
   }
-  const publicId = `${CLOUDINARY_PROOF_PREFIX}/${stem}`;
+  const isPdf = detectedExt === 'pdf';
+  const resourceType: 'image' | 'raw' = isPdf ? 'raw' : 'image';
+  const publicId = isPdf
+    ? `${CLOUDINARY_PROOF_PREFIX}/${stem}.pdf`
+    : `${CLOUDINARY_PROOF_PREFIX}/${stem}`;
   const result = await new Promise<UploadApiResponse>((resolve, reject) => {
     let settled = false;
     const finish = (err: unknown, res?: UploadApiResponse) => {
@@ -386,7 +408,7 @@ async function uploadBufferToCloudinaryPrivate(
       const stream = cloudinary.uploader.upload_stream(
         {
           public_id: publicId,
-          resource_type: 'image',
+          resource_type: resourceType,
           type: 'private',
           overwrite: false,
           unique_filename: false,
@@ -403,7 +425,7 @@ async function uploadBufferToCloudinaryPrivate(
     }
   });
 
-  const ext = normalizeCloudinaryFormat(result.format, detectedExt);
+  const ext = isPdf ? 'pdf' : normalizeCloudinaryFormat(result.format, detectedExt);
   const bytes =
     typeof result.bytes === 'number' && result.bytes > 0 && result.bytes <= 10485760
       ? result.bytes
@@ -430,11 +452,15 @@ async function fetchProofFromCloudinaryPrivate(
   }
 
   const expiresAt = Math.floor(Date.now() / 1000) + CLOUDINARY_DOWNLOAD_TTL_SECONDS;
-  let currentUrl = cloudinary.utils.private_download_url(parsed.publicId, parsed.ext, {
-    resource_type: 'image',
-    type: 'private',
-    expires_at: expiresAt,
-  });
+  let currentUrl = cloudinary.utils.private_download_url(
+    parsed.publicId,
+    parsed.resourceType === 'raw' ? '' : parsed.ext,
+    {
+      resource_type: parsed.resourceType,
+      type: 'private',
+      expires_at: expiresAt,
+    }
+  );
 
   if (!isAllowedCloudinaryUrl(currentUrl, false)) {
     return { status: 'error' };
@@ -491,7 +517,7 @@ async function fetchProofFromCloudinaryPrivate(
         return { status: 'error', httpStatus: 502 };
       }
 
-      const detected = detectImageFormatFromBuffer(data);
+      const detected = detectProofFormatFromBuffer(data);
       if (!detected) {
         return { status: 'error', httpStatus: 502 };
       }
@@ -504,11 +530,11 @@ async function fetchProofFromCloudinaryPrivate(
   }
 }
 
-async function deleteProofFromCloudinaryPrivate(publicId: string): Promise<void> {
+async function deleteProofFromCloudinaryPrivate(parsed: ParsedProofId): Promise<void> {
   const cfg = getCloudinaryConfig();
   if (!cfg) return;
-  const res = (await cloudinary.uploader.destroy(publicId, {
-    resource_type: 'image',
+  const res = (await cloudinary.uploader.destroy(parsed.publicId, {
+    resource_type: parsed.resourceType,
     type: 'private',
     invalidate: true,
   })) as { result?: string } | undefined;
@@ -518,11 +544,29 @@ async function deleteProofFromCloudinaryPrivate(publicId: string): Promise<void>
   }
 }
 
-function detectImageFormatFromBuffer(buf: Buffer): {
+function detectProofFormatFromBuffer(buf: Buffer): {
   ext: ProofExt;
   mimeType: ProofMime;
 } | null {
   if (buf.byteLength < 12) return null;
+  // PDF: %PDF- (optionally preceded by UTF-8 BOM)
+  if (
+    (buf[0] === 0x25 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x44 &&
+      buf[3] === 0x46 &&
+      buf[4] === 0x2d) ||
+    (buf[0] === 0xef &&
+      buf[1] === 0xbb &&
+      buf[2] === 0xbf &&
+      buf[3] === 0x25 &&
+      buf[4] === 0x50 &&
+      buf[5] === 0x44 &&
+      buf[6] === 0x46 &&
+      buf[7] === 0x2d)
+  ) {
+    return { ext: 'pdf', mimeType: 'application/pdf' };
+  }
   // JPEG: FF D8 FF
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
     return { ext: 'jpg', mimeType: 'image/jpeg' };
@@ -601,7 +645,7 @@ function findExistingLegacyProofPath(parsed: ParsedProofId): string | null {
 function scheduleLegacyProofBackupToCloudinary(parsed: ParsedProofId, data: Buffer): void {
   if (!getCloudinaryConfig()) return;
   if (data.byteLength === 0 || data.byteLength > MAX_PROOF_BYTES) return;
-  const detected = detectImageFormatFromBuffer(data);
+  const detected = detectProofFormatFromBuffer(data);
   if (!detected) return;
   if (inFlightLegacyMigrations.has(parsed.id)) return;
   inFlightLegacyMigrations.add(parsed.id);
@@ -640,7 +684,7 @@ async function backfillLegacyLocalProofsToCloudinary(): Promise<void> {
           const stat = fs.statSync(fullPath);
           if (!stat.isFile() || stat.size === 0 || stat.size > MAX_PROOF_BYTES) continue;
           const data = fs.readFileSync(fullPath);
-          const detected = detectImageFormatFromBuffer(data);
+          const detected = detectProofFormatFromBuffer(data);
           if (!detected) continue;
           await uploadBufferToCloudinaryPrivate(data, parsed.stem, detected.ext);
         } catch (err) {
@@ -804,55 +848,58 @@ async function startServer(): Promise<void> {
     res.json({ ok: true });
   });
 
-  /* ==================== PAYMENT & DEPOSIT PROOF IMAGES (PRIVATE CLOUDINARY) ==================== */
+  /* ==================== PAYMENT & DEPOSIT PROOF FILES (IMAGES & PDF, PRIVATE CLOUDINARY) ==================== */
   app.post('/api/proofs', requireAuth, async (req, res) => {
     try {
       if (!getCloudinaryConfig()) {
         res.status(503).json({
           error:
-            'Permanent cloud image storage (Cloudinary) is not configured on this server. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in your server environment variables.',
+            'Permanent cloud storage (Cloudinary) is not configured on this server. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in your server environment variables.',
         });
         return;
       }
 
       const body = (req.body || {}) as { fileName?: unknown; base64Data?: unknown };
       if (typeof body.base64Data !== 'string' || !body.base64Data.trim()) {
-        res.status(400).json({ error: 'Image data is required.' });
+        res.status(400).json({ error: 'Proof file data is required.' });
         return;
       }
 
       let rawBase64 = body.base64Data.trim();
       if (rawBase64.startsWith('data:')) {
         const prefixMatch = rawBase64.match(
-          /^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/i
+          /^data:(?:image\/(?:jpeg|jpg|png|webp|gif)|application\/(?:pdf|x-pdf));base64,([A-Za-z0-9+/=\s]+)$/i
         );
         if (!prefixMatch) {
-          res.status(400).json({ error: 'Only JPEG, PNG, WebP, or GIF images are allowed.' });
+          res.status(400).json({
+            error: 'Only JPEG, PNG, WebP, GIF images or PDF files are allowed.',
+          });
           return;
         }
-        rawBase64 = prefixMatch[2];
+        rawBase64 = prefixMatch[1];
       }
 
       const compactBase64 = rawBase64.replace(/\s+/g, '');
       if (compactBase64.length === 0 || compactBase64.length > MAX_PROOF_BASE64_CHARS) {
-        res.status(413).json({ error: 'Proof image must be under 5 MB.' });
+        res.status(413).json({ error: 'Proof file must be under 5 MB.' });
         return;
       }
       if (!/^[A-Za-z0-9+/]+={0,2}$/.test(compactBase64) || compactBase64.length % 4 !== 0) {
-        res.status(400).json({ error: 'Invalid base64 image payload.' });
+        res.status(400).json({ error: 'Invalid base64 proof payload.' });
         return;
       }
 
       const buffer = Buffer.from(compactBase64, 'base64');
       if (buffer.byteLength === 0 || buffer.byteLength > MAX_PROOF_BYTES) {
-        res.status(413).json({ error: 'Proof image must be under 5 MB.' });
+        res.status(413).json({ error: 'Proof file must be under 5 MB.' });
         return;
       }
 
-      const detected = detectImageFormatFromBuffer(buffer);
+      const detected = detectProofFormatFromBuffer(buffer);
       if (!detected) {
         res.status(400).json({
-          error: 'Unsupported image format. Please upload a valid JPEG, PNG, WebP, or GIF photo.',
+          error:
+            'Unsupported file format. Please upload a valid JPEG, PNG, WebP, GIF photo or PDF file.',
         });
         return;
       }
@@ -876,7 +923,7 @@ async function startServer(): Promise<void> {
       });
     } catch (err) {
       const code = getCloudinaryHttpCode(err);
-      console.error(`Failed to upload proof image to Cloudinary${code ? ` (HTTP ${code})` : ''}.`);
+      console.error(`Failed to upload proof file to Cloudinary${code ? ` (HTTP ${code})` : ''}.`);
       if (code === 401 || code === 403) {
         res.status(502).json({
           error:
@@ -886,12 +933,12 @@ async function startServer(): Promise<void> {
       }
       if (code === 420 || code === 429) {
         res.status(429).json({
-          error: 'Cloud image storage rate limit reached. Please wait a moment and try again.',
+          error: 'Cloud storage rate limit reached. Please wait a moment and try again.',
         });
         return;
       }
       res.status(502).json({
-        error: 'Unable to save proof image to permanent cloud storage. Please try again.',
+        error: 'Unable to save proof file to permanent cloud storage. Please try again.',
       });
     }
   });
@@ -903,7 +950,7 @@ async function startServer(): Promise<void> {
       return;
     }
 
-    const sendImageBytes = (data: Buffer, mimeType: ProofMime) => {
+    const sendProofBytes = (data: Buffer, mimeType: ProofMime) => {
       res.setHeader('Content-Type', mimeType);
       res.setHeader('Content-Length', String(data.byteLength));
       res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -917,10 +964,10 @@ async function startServer(): Promise<void> {
       if (!legacyPath) return false;
       try {
         const data = fs.readFileSync(legacyPath);
-        const detected = detectImageFormatFromBuffer(data);
+        const detected = detectProofFormatFromBuffer(data);
         if (!detected) return false;
         scheduleLegacyProofBackupToCloudinary(parsed, data);
-        sendImageBytes(data, detected.mimeType);
+        sendProofBytes(data, detected.mimeType);
         return true;
       } catch {
         return false;
@@ -932,14 +979,14 @@ async function startServer(): Promise<void> {
       if (hasCloudinary) {
         const outcome = await fetchProofFromCloudinaryPrivate(parsed);
         if (outcome.status === 'ok') {
-          sendImageBytes(outcome.data, outcome.mimeType);
+          sendProofBytes(outcome.data, outcome.mimeType);
           return;
         }
         if (outcome.status === 'not_found') {
           if (tryServeLegacyLocal()) return;
           res.status(404).json({
             error:
-              'Proof picture is no longer available. If this receipt was uploaded before permanent cloud storage was enabled, please re-attach it using Replace Photo.',
+              'Proof file is no longer available. If this receipt was uploaded before permanent cloud storage was enabled, please re-attach it using Replace File.',
           });
           return;
         }
@@ -959,7 +1006,7 @@ async function startServer(): Promise<void> {
         );
         if (tryServeLegacyLocal()) return;
         res.status(502).json({
-          error: 'Temporary error loading proof picture from cloud storage. Please try again.',
+          error: 'Temporary error loading proof file from cloud storage. Please try again.',
         });
         return;
       }
@@ -967,10 +1014,10 @@ async function startServer(): Promise<void> {
       if (tryServeLegacyLocal()) return;
       res.status(503).json({
         error:
-          'Permanent cloud image storage (Cloudinary) is not configured on this server. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET to view proof pictures.',
+          'Permanent cloud storage (Cloudinary) is not configured on this server. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET to view proof files.',
       });
     } catch {
-      res.status(500).json({ error: 'Unable to load proof image.' });
+      res.status(500).json({ error: 'Unable to load proof file.' });
     }
   });
 
@@ -983,7 +1030,7 @@ async function startServer(): Promise<void> {
 
     try {
       if (getCloudinaryConfig()) {
-        await deleteProofFromCloudinaryPrivate(parsed.publicId);
+        await deleteProofFromCloudinaryPrivate(parsed);
       }
 
       const legacyPath = findExistingLegacyProofPath(parsed);
@@ -998,8 +1045,8 @@ async function startServer(): Promise<void> {
       res.json({ ok: true });
     } catch (err) {
       const code = getCloudinaryHttpCode(err);
-      console.error(`Failed to delete proof image from Cloudinary${code ? ` (HTTP ${code})` : ''}.`);
-      res.status(502).json({ error: 'Unable to delete proof image from cloud storage.' });
+      console.error(`Failed to delete proof file from Cloudinary${code ? ` (HTTP ${code})` : ''}.`);
+      res.status(502).json({ error: 'Unable to delete proof file from cloud storage.' });
     }
   });
 

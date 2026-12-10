@@ -82,7 +82,7 @@ export const CloudLoginGate: React.FC<CloudLoginGateProps> = ({
             <p className="truncate font-display text-base font-bold tracking-[-0.015em] text-white">
               Gulf International Traders
             </p>
-            <p className="truncate text-xs font-medium text-slate-400">Lahore Branch</p>
+            <p className="truncate text-xs font-medium text-slate-400">Multi-Branch Ledger System</p>
           </div>
         </div>
 

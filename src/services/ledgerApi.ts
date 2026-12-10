@@ -333,9 +333,20 @@ const ALLOWED_PROOF_MIME_TYPES = new Set([
   'image/png',
   'image/webp',
   'image/gif',
+  'application/pdf',
 ]);
 const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_DIMENSION = 1600;
+
+function isPdfProofFile(file: File): boolean {
+  const mime = (file.type || '').toLowerCase();
+  return mime === 'application/pdf' || mime === 'application/x-pdf' || /\.pdf$/i.test(file.name);
+}
+
+function isAllowedProofFile(file: File): boolean {
+  const mime = (file.type || '').toLowerCase();
+  return ALLOWED_PROOF_MIME_TYPES.has(mime) || isPdfProofFile(file);
+}
 
 function readBlobAsBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -345,7 +356,7 @@ function readBlobAsBase64(blob: Blob): Promise<string> {
       const commaIdx = result.indexOf(',');
       resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
     };
-    reader.onerror = () => reject(new Error('Could not read image file.'));
+    reader.onerror = () => reject(new Error('Could not read proof file.'));
     reader.readAsDataURL(blob);
   });
 }
@@ -392,16 +403,30 @@ async function compressProofImageIfNeeded(file: File): Promise<{ blob: Blob; fil
 }
 
 export async function uploadProofImage(file: File): Promise<ProofAttachment> {
-  if (!ALLOWED_PROOF_MIME_TYPES.has(file.type)) {
-    throw new Error('Please choose a JPEG, PNG, WebP, or GIF picture.');
-  }
-  if (file.size > 20 * 1024 * 1024) {
-    throw new Error('Original image is too large (max 20 MB before optimization).');
+  if (!isAllowedProofFile(file)) {
+    throw new Error('Please choose a JPEG, PNG, WebP, GIF picture, or PDF file.');
   }
 
-  const prepared = await compressProofImageIfNeeded(file);
-  if (prepared.blob.size > MAX_PROOF_BYTES) {
-    throw new Error('Image exceeds the 5 MB upload limit. Please use a smaller picture.');
+  const isPdf = isPdfProofFile(file);
+  let prepared: { blob: Blob; fileName: string };
+
+  if (isPdf) {
+    if (file.size === 0) {
+      throw new Error('Selected PDF file is empty.');
+    }
+    if (file.size > MAX_PROOF_BYTES) {
+      throw new Error('PDF file exceeds the 5 MB upload limit. Please use a smaller file.');
+    }
+    const pdfName = /\.pdf$/i.test(file.name) ? file.name : `${file.name || 'receipt'}.pdf`;
+    prepared = { blob: file, fileName: pdfName };
+  } else {
+    if (file.size > 20 * 1024 * 1024) {
+      throw new Error('Original image is too large (max 20 MB before optimization).');
+    }
+    prepared = await compressProofImageIfNeeded(file);
+    if (prepared.blob.size > MAX_PROOF_BYTES) {
+      throw new Error('Image exceeds the 5 MB upload limit. Please use a smaller picture.');
+    }
   }
 
   const base64Data = await readBlobAsBase64(prepared.blob);
@@ -415,11 +440,11 @@ export async function uploadProofImage(file: File): Promise<ProofAttachment> {
   });
   handleUnauthorizedIfNeeded(res);
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, 'Could not upload proof picture.'));
+    throw new Error(await readErrorMessage(res, 'Could not upload proof file.'));
   }
   const body = (await res.json()) as { proof?: ProofAttachment; error?: string };
   if (!body.proof) {
-    throw new Error(body.error || 'Could not upload proof picture.');
+    throw new Error(body.error || 'Could not upload proof file.');
   }
   return body.proof;
 }
@@ -430,7 +455,7 @@ export async function fetchProofBlobUrl(proofId: string): Promise<string> {
   });
   handleUnauthorizedIfNeeded(res);
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res, 'Could not load proof picture.'));
+    throw new Error(await readErrorMessage(res, 'Could not load proof file.'));
   }
   const blob = await res.blob();
   return URL.createObjectURL(blob);
@@ -442,7 +467,7 @@ export async function deleteProofImage(proofId: string): Promise<void> {
   });
   handleUnauthorizedIfNeeded(res);
   if (!res.ok && res.status !== 404) {
-    throw new Error(await readErrorMessage(res, 'Could not delete proof picture.'));
+    throw new Error(await readErrorMessage(res, 'Could not delete proof file.'));
   }
 }
 

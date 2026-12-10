@@ -421,7 +421,7 @@ export const NewSaleModal: React.FC<NewSaleModalProps> = ({
             />
           </div>
           <ProofPickerField
-            label="Payment / Bill Photo Proof (Optional)"
+            label="Payment / Bill Proof (Photo or PDF, Optional)"
             proof={proof}
             preserveProofId={initialSale?.proof?.id}
             onChange={setProof}
@@ -653,7 +653,7 @@ export const ReceivePaymentModal: React.FC<ReceivePaymentModalProps> = ({
             />
           </div>
           <ProofPickerField
-            label="Payment Proof Picture / Screenshot (Optional)"
+            label="Payment Proof (Photo / Screenshot / PDF, Optional)"
             proof={proof}
             preserveProofId={initialPayment?.proof?.id}
             onChange={setProof}
@@ -824,7 +824,7 @@ export const NewDepositModal: React.FC<NewDepositModalProps> = ({
             />
           </div>
           <ProofPickerField
-            label="Deposit Slip / Transfer Screenshot (Optional)"
+            label="Deposit Slip / Transfer Proof (Photo or PDF, Optional)"
             proof={proof}
             preserveProofId={initialDeposit?.proof?.id}
             onChange={setProof}
@@ -993,7 +993,7 @@ export const NewExpenseModal: React.FC<NewExpenseModalProps> = ({
             />
           </div>
           <ProofPickerField
-            label="Receipt / Voucher Picture (Optional)"
+            label="Receipt / Voucher Proof (Photo or PDF, Optional)"
             proof={proof}
             preserveProofId={initialExpense?.proof?.id}
             onChange={setProof}
@@ -1680,8 +1680,8 @@ export const NewWastageModal: React.FC<NewWastageModalProps> = ({
           </div>
 
           <ProofPickerField
-            label="Damage Photo Proof (Optional)"
-            helperText="Attach box / flower photo for supplier claims"
+            label="Damage Proof (Photo or PDF, Optional)"
+            helperText="Photo or PDF for supplier claims · Max 5 MB"
             proof={proof}
             preserveProofId={initialEntry?.proof?.id}
             onChange={setProof}
@@ -1703,7 +1703,7 @@ export const NewWastageModal: React.FC<NewWastageModalProps> = ({
             className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500 disabled:opacity-50"
           >
             {uploadingProof
-              ? 'Uploading Photo...'
+              ? 'Uploading Proof...'
               : isEditing
                 ? 'Save Changes'
                 : 'Record Wastage'}

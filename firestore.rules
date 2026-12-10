@@ -58,11 +58,11 @@ service cloud.firestore {
         p.id is string &&
         p.id.size() >= 1 &&
         p.id.size() <= 128 &&
-        p.id.matches('^proof_[a-f0-9]{32}\\.(jpg|png|webp|gif)$') &&
+        p.id.matches('^proof_[a-f0-9]{32}\\.(jpg|png|webp|gif|pdf)$') &&
         p.name is string &&
         p.name.size() >= 1 &&
         p.name.size() <= 255 &&
-        p.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] &&
+        p.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'] &&
         p.size is number &&
         p.size >= 0 &&
         p.size <= 10485760 &&

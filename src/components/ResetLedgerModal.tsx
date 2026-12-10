@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Download, RotateCcw, Trash2, X } from 'lucide-react';
+import { useActiveBranchId } from '../contexts/BranchContext';
 import { LedgerState } from '../types/ledger';
 import { formatDisplayDate, formatNumber, formatPKR } from '../utils/ledgerEngine';
 
@@ -48,6 +49,8 @@ export const ResetLedgerModal: React.FC<ResetLedgerModalProps> = ({
   onClose,
   onExecute,
 }) => {
+  const branchId = useActiveBranchId();
+  const branchLabel = branchId === 'karachi' ? 'Karachi' : 'Lahore';
   const hasPageOption =
     activeTab !== 'overview' &&
     activeTab !== 'stock_calculator' &&
@@ -108,7 +111,7 @@ export const ResetLedgerModal: React.FC<ResetLedgerModalProps> = ({
       case 'karachi':
         return {
           title: 'Reset Shipments to Karachi',
-          description: `Delete all ${formatNumber(karachiCount)} Karachi shipments and restore their flower stems to Lahore stock.`,
+          description: `Delete all ${formatNumber(karachiCount)} Karachi shipments and restore their flower stems to ${branchLabel} chiller stock.`,
         };
       case 'expenses':
         return {
@@ -172,7 +175,9 @@ export const ResetLedgerModal: React.FC<ResetLedgerModalProps> = ({
     selected === 'all'
       ? 'Reset All Pages to Zero'
       : selected === 'seed'
-        ? 'Restore Dec 2026 Baseline'
+        ? branchId === 'karachi'
+          ? 'Restore Empty Karachi Baseline'
+          : 'Restore Dec 2026 Baseline'
         : activeTab === 'reports'
           ? `Clear ${formatDisplayDate(dayDate)}`
           : `Reset ${activeTabLabel}`;
@@ -383,10 +388,15 @@ export const ResetLedgerModal: React.FC<ResetLedgerModalProps> = ({
                 className="mt-1 h-3.5 w-3.5 accent-amber-500"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-white">Restore December 2026 Baseline</p>
+                <p className="text-xs font-semibold text-white">
+                  {branchId === 'karachi'
+                    ? 'Restore Empty Karachi Baseline'
+                    : 'Restore December 2026 Baseline'}
+                </p>
                 <p className="mt-0.5 text-[11px] text-slate-400">
-                  Replaces the current ledger with the original December 1–3, 2026 branch baseline
-                  figures.
+                  {branchId === 'karachi'
+                    ? 'Clears Karachi Ledger back to a clean PKR 0 opening baseline while keeping standard flower varieties.'
+                    : 'Replaces the current Lahore ledger with the original December 1–3, 2026 branch baseline figures.'}
                 </p>
               </div>
             </div>

@@ -7,7 +7,7 @@
 - **PII / Business Contact Isolation**: `parties` documents (containing optional `phone`, `city`, `notes`) are strictly private to the owner (`ownerId == request.auth.uid`). Zero blanket `isSignedIn()` reads exist anywhere.
 - **Temporal Integrity & Immutability**: `createdAt` must equal `request.time` on create and remain immutable (`incoming().createdAt == existing().createdAt`) on update. `updatedAt` must equal `request.time` on both create and update. `ownerId` and `id` are immutable after creation.
 - **Strict Keys & Boundaries**: Every entity enforces `hasAll([...]) && hasOnly([...])` via standalone `isValid[Entity](data)` helpers executed on both `create` and `update`. Every `string` has an explicit `.size()` bound, every `list` has a hard `.size() <= 100` cap plus element-0 type verification, and every document ID path variable is guarded by `isValidId()` (`^[a-zA-Z0-9_\-]+$`, length `1..128`).
-- **Proof Attachments**: Only compact metadata maps are stored (matching `^proof_[a-f0-9]{32}\.(jpg|png|webp|gif)$`). No base64 blobs or binaries are allowed in Firestore.
+- **Proof Attachments**: Only compact metadata maps are stored (matching `^proof_[a-f0-9]{32}\.(jpg|png|webp|gif|pdf)$` for images and PDFs). No base64 blobs or binaries are allowed in Firestore.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads (Must Return `PERMISSION_DENIED`)
 

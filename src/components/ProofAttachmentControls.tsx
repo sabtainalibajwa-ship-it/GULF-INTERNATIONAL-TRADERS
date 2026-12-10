@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   Download,
+  FileText,
   Image as ImageIcon,
   ImagePlus,
   Loader2,
@@ -14,6 +15,17 @@ import {
   uploadProofImage,
 } from '../services/ledgerApi';
 import { ProofAttachment } from '../types/ledger';
+
+const PROOF_ACCEPT_TYPES = 'image/jpeg,image/png,image/webp,image/gif,application/pdf,.pdf';
+
+export function isPdfProof(proof?: ProofAttachment): boolean {
+  if (!proof) return false;
+  return (
+    proof.mimeType === 'application/pdf' ||
+    /\.pdf$/i.test(proof.id) ||
+    /\.pdf$/i.test(proof.name)
+  );
+}
 
 export function formatProofSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -32,8 +44,8 @@ interface ProofPickerFieldProps {
 }
 
 export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
-  label = 'Picture Proof / Slip (Optional)',
-  helperText = 'JPG, PNG, WebP, or GIF · Max 5 MB',
+  label = 'Proof Photo or PDF (Optional)',
+  helperText = 'JPG, PNG, WebP, GIF, or PDF · Max 5 MB',
   proof,
   preserveProofId,
   onChange,
@@ -43,6 +55,7 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const isPdf = isPdfProof(proof);
 
   useEffect(() => {
     onBusyChange?.(uploading);
@@ -51,7 +64,7 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
   useEffect(() => {
     let active = true;
     let createdUrl: string | null = null;
-    if (!proof) {
+    if (!proof || isPdfProof(proof)) {
       setPreviewUrl(null);
       return;
     }
@@ -89,7 +102,7 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
         });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not attach picture.');
+      setError(err instanceof Error ? err.message : 'Could not attach proof file.');
     } finally {
       setUploading(false);
     }
@@ -112,7 +125,7 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept={PROOF_ACCEPT_TYPES}
         onChange={(e) => void handleFileSelected(e)}
         className="hidden"
       />
@@ -122,17 +135,17 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
           type="button"
           disabled={uploading}
           onClick={() => fileInputRef.current?.click()}
-          className="mt-1 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-700 bg-slate-950/70 px-3 py-3 text-xs font-medium text-slate-300 transition hover:border-emerald-500/50 hover:bg-slate-950 hover:text-white disabled:opacity-60"
+          className="mt-1 flex w-full flex-wrap items-center justify-center gap-2 rounded-lg border border-dashed border-slate-700 bg-slate-950/70 px-3 py-3 text-xs font-medium text-slate-300 transition hover:border-emerald-500/50 hover:bg-slate-950 hover:text-white disabled:opacity-60"
         >
           {uploading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-              <span>Uploading proof picture...</span>
+              <span>Uploading proof file...</span>
             </>
           ) : (
             <>
               <Camera className="h-4 w-4 text-emerald-400" />
-              <span>Attach slip / screenshot photo</span>
+              <span>Attach slip photo or PDF</span>
               <span className="text-[11px] text-slate-500">({helperText})</span>
             </>
           )}
@@ -140,7 +153,12 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
       ) : (
         <div className="mt-1 flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-950 p-2">
           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-slate-800 bg-slate-900">
-            {previewUrl ? (
+            {isPdf ? (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 bg-rose-500/10 text-rose-300">
+                <FileText className="h-4 w-4" />
+                <span className="text-[9px] font-bold tracking-wider">PDF</span>
+              </div>
+            ) : previewUrl ? (
               <img
                 src={previewUrl}
                 alt={proof.name}
@@ -155,7 +173,7 @@ export const ProofPickerField: React.FC<ProofPickerFieldProps> = ({
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-slate-100">{proof.name}</p>
             <p className="text-[11px] text-emerald-400 tabular-nums">
-              Attached · {formatProofSize(proof.size)}
+              {isPdf ? 'PDF Attached' : 'Attached'} · {formatProofSize(proof.size)}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -215,19 +233,24 @@ export const ProofRowButton: React.FC<ProofRowButtonProps> = ({
   };
 
   if (proof) {
+    const isPdf = isPdfProof(proof);
     return (
       <button
         type="button"
         onClick={onView}
-        title={`View picture proof: ${proof.name}`}
+        title={`View ${isPdf ? 'PDF' : 'picture'} proof: ${proof.name}`}
         className={
           compact
             ? 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-emerald-400 hover:bg-emerald-500/10'
             : 'inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 whitespace-nowrap'
         }
       >
-        <ImageIcon className="h-3 w-3 shrink-0" />
-        <span>Proof</span>
+        {isPdf ? (
+          <FileText className="h-3 w-3 shrink-0" />
+        ) : (
+          <ImageIcon className="h-3 w-3 shrink-0" />
+        )}
+        <span>{isPdf ? 'PDF' : 'Proof'}</span>
       </button>
     );
   }
@@ -237,7 +260,7 @@ export const ProofRowButton: React.FC<ProofRowButtonProps> = ({
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept={PROOF_ACCEPT_TYPES}
         onChange={(e) => void handleChange(e)}
         className="hidden"
       />
@@ -245,7 +268,7 @@ export const ProofRowButton: React.FC<ProofRowButtonProps> = ({
         type="button"
         disabled={busy}
         onClick={() => inputRef.current?.click()}
-        title="Attach picture proof"
+        title="Attach photo or PDF proof"
         className={
           compact
             ? 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-500 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50'
@@ -288,6 +311,7 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const isPdf = isPdfProof(target.proof);
 
   useEffect(() => {
     let active = true;
@@ -306,7 +330,7 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : 'Unable to load image.');
+        setError(err instanceof Error ? err.message : 'Unable to load proof file.');
         setLoading(false);
       });
     return () => {
@@ -338,9 +362,9 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
       if (oldId !== next.id) {
         void deleteProofImage(oldId).catch(() => {});
       }
-      onNotify?.('Proof picture updated');
+      onNotify?.('Proof file updated');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not replace proof picture.');
+      setError(err instanceof Error ? err.message : 'Could not replace proof file.');
     } finally {
       setBusy(false);
     }
@@ -384,19 +408,36 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
           {loading ? (
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-              Loading proof picture...
+              {isPdf ? 'Loading PDF document...' : 'Loading proof picture...'}
             </div>
           ) : error ? (
             <div className="flex max-w-md flex-col items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-5 py-6 text-center">
-              <ImageIcon className="h-7 w-7 text-rose-400/80" />
+              {isPdf ? (
+                <FileText className="h-7 w-7 text-rose-400/80" />
+              ) : (
+                <ImageIcon className="h-7 w-7 text-rose-400/80" />
+              )}
               <p className="text-xs leading-relaxed text-rose-300">{error}</p>
             </div>
           ) : blobUrl ? (
-            <img
-              src={blobUrl}
-              alt={target.proof.name}
-              className="max-h-[68vh] w-auto max-w-full rounded-lg border border-slate-800 object-contain"
-            />
+            isPdf ? (
+              <div className="flex w-full flex-col gap-2">
+                <iframe
+                  src={blobUrl}
+                  title={target.proof.name}
+                  className="h-[64vh] w-full rounded-lg border border-slate-800 bg-white"
+                />
+                <p className="text-center text-[11px] text-slate-400">
+                  If the PDF preview is blank on your device, tap Download below to view it.
+                </p>
+              </div>
+            ) : (
+              <img
+                src={blobUrl}
+                alt={target.proof.name}
+                className="max-h-[68vh] w-auto max-w-full rounded-lg border border-slate-800 object-contain"
+              />
+            )
           ) : null}
         </div>
 
@@ -405,7 +446,7 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
             <input
               ref={replaceInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
+              accept={PROOF_ACCEPT_TYPES}
               onChange={(e) => void handleReplace(e)}
               className="hidden"
             />
@@ -416,7 +457,7 @@ export const ProofViewerModal: React.FC<ProofViewerModalProps> = ({
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-60"
             >
               <Camera className="h-3.5 w-3.5" />
-              {busy ? 'Uploading...' : 'Replace Photo'}
+              {busy ? 'Uploading...' : 'Replace File'}
             </button>
             <button
               type="button"

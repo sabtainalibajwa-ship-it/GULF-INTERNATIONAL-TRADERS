@@ -237,7 +237,7 @@
         },
         "proof": {
           "type": "object",
-          "description": "Optional proof attachment metadata (no binary/base64 image payloads)."
+          "description": "Optional proof attachment metadata for image or PDF files (no binary/base64 payloads)."
         },
         "createdAt": {
           "type": "string",
@@ -615,7 +615,7 @@
         },
         "proof": {
           "type": "object",
-          "description": "Optional damage photo proof metadata (no binary/base64 payloads)."
+          "description": "Optional wastage photo or PDF proof metadata (no binary/base64 payloads)."
         },
         "createdAt": {
           "type": "string",
